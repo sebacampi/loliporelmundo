@@ -1,0 +1,3672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loli por el mundo ✈️</title>
+
+  <!-- PWA -->
+  <meta name="theme-color" content="#FF8A65">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Loli Viajes">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  
+  <!-- Fuentes de Google -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Leaflet Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  
+  <!-- Iconos Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Confetti para celebrar nuevos viajes -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Nunito', 'sans-serif'],
+            cursive: ['Pacifico', 'cursive'],
+          },
+          colors: {
+            cream: '#FFFBF5',
+            peach: '#FF8A65',
+            peachLight: '#FFEBE3',
+            skySoft: '#4FC3F7',
+            skyLight: '#E1F5FE',
+            mint: '#81C784',
+            mintLight: '#E8F5E9',
+            sand: '#F5EFE6',
+            ink: '#374151'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #FFFBF5;
+      color: #374151;
+      overflow-x: hidden;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+    .animate-float {
+      animation: float 4s ease-in-out infinite;
+    }
+
+    .flight-path-svg {
+      stroke-dasharray: 520;
+      stroke-dashoffset: 520;
+      animation: drawPath 2.6s ease-out forwards;
+    }
+    @keyframes drawPath {
+      to { stroke-dashoffset: 0; }
+    }
+    .plane-loop-runner {
+      offset-path: path("M 6 20 C 56 34, 104 33, 132 18 C 154 6, 134 -3, 125 11 C 117 24, 154 34, 212 22 C 252 14, 276 14, 294 16");
+      offset-rotate: auto;
+      animation: flyAlongLoop 3.4s cubic-bezier(0.35, 0.08, 0.25, 1) forwards;
+    }
+    @keyframes flyAlongLoop {
+      0% {
+        offset-distance: 0%;
+        opacity: 0;
+        transform: scale(0.8);
+      }
+      12% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      100% {
+        offset-distance: 100%;
+        opacity: 1;
+        transform: scale(1.04);
+      }
+    }
+
+    .card-soft {
+      background: #E4D8C6;
+      border-radius: 1.5rem;
+      box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.20), 0 4px 12px -2px rgba(15, 23, 42, 0.10);
+      border: 2px solid #BFA98E;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+    }
+    .card-soft:hover {
+      background: #EADFD0;
+      transform: translateY(-2px);
+      box-shadow: 0 18px 34px -6px rgba(15, 23, 42, 0.26);
+    }
+    .card-soft .bg-white {
+      background-color: #F7F2EA !important;
+    }
+    .card-soft .bg-white\/80 {
+      background-color: rgba(247, 242, 234, 0.9) !important;
+    }
+    .card-soft .bg-gray-50,
+    .card-soft .bg-gray-100 {
+      background-color: #D6C6B0 !important;
+    }
+    .card-soft .bg-orange-50,
+    .card-soft .bg-orange-50\/50,
+    .card-soft .bg-sky-50,
+    .card-soft .bg-green-50,
+    .card-soft .bg-amber-50,
+    .card-soft .bg-amber-50\/80,
+    .card-soft .bg-indigo-50\/70 {
+      background-color: #EFE6D8 !important;
+    }
+
+    /* Estilo Librito de Pasaporte / Viaje con costura en el lomo */
+    .passport-booklet {
+      background: linear-gradient(145deg, #274060 0%, #1B2E47 100%);
+      border-radius: 1.5rem;
+      padding: 0.75rem;
+      box-shadow: 0 22px 45px -12px rgba(15, 23, 42, 0.38);
+      border: 2px solid #C8A96E;
+    }
+    .passport-spread {
+      position: relative;
+      background: #FAF5EB;
+      border-radius: 1.1rem;
+      border: 1.5px solid #DFD2BE;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      .passport-spread::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        width: 26px;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, rgba(120, 95, 65, 0.03), rgba(120, 95, 65, 0.19) 50%, rgba(120, 95, 65, 0.03));
+        pointer-events: none;
+        z-index: 2;
+      }
+      .passport-spread::after {
+        content: "";
+        position: absolute;
+        top: 14px;
+        bottom: 14px;
+        left: 50%;
+        width: 0;
+        transform: translateX(-50%);
+        border-left: 2px dashed rgba(139, 101, 48, 0.52);
+        pointer-events: none;
+        z-index: 3;
+      }
+    }
+
+    /* Tapa cerrada con chip biométrico y apertura animada */
+    .passport-stage {
+      perspective: 1400px;
+    }
+    .passport-cover-card {
+      background: radial-gradient(circle at 50% 20%, #33557E 0%, #203754 58%, #15253B 100%);
+      border: 2.5px solid #D4B475;
+      box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.45), inset 0 0 0 1px rgba(245, 224, 173, 0.25);
+      border-radius: 1.4rem;
+      padding: 1.5rem;
+      max-width: 440px;
+      margin: 0 auto;
+      position: relative;
+      transform-origin: left center;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+    }
+    .passport-cover-card::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      border-radius: 1rem;
+      border: 1px dashed rgba(212, 180, 117, 0.55);
+      pointer-events: none;
+    }
+    .passport-cover-card.is-opening {
+      transform: rotateY(-78deg) scale(0.97);
+      opacity: 0.15;
+    }
+    .biometric-chip {
+      width: 46px;
+      height: 34px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #F3D999 0%, #C89F53 50%, #E7C77C 100%);
+      border: 1.5px solid #9A742D;
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.65), 0 2px 6px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+    .biometric-chip::before,
+    .biometric-chip::after {
+      content: "";
+      position: absolute;
+      border-color: rgba(122, 88, 28, 0.65);
+    }
+    .biometric-chip::before {
+      inset: 7px 11px;
+      border-top: 1.2px solid;
+      border-bottom: 1.2px solid;
+    }
+    .biometric-chip::after {
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 12px;
+      transform: translateX(-50%);
+      border-left: 1.2px solid;
+      border-right: 1.2px solid;
+    }
+
+    .passport-page {
+      background-image: radial-gradient(rgba(180, 155, 115, 0.14) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+    .passport-stamp-badge {
+      transform: rotate(var(--stamp-rot, -3deg));
+      border-style: dashed;
+    }
+
+    #map {
+      height: 620px;
+      min-height: 540px;
+      width: 100%;
+      border-radius: 1.25rem;
+      z-index: 10;
+    }
+    @media (max-width: 640px) {
+      #map {
+        height: 460px;
+        min-height: 420px;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #FFFBF5; }
+    ::-webkit-scrollbar-thumb { background: #FFCCBC; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #FF8A65; }
+
+    .travel-bg-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .passport-svg-stamp {
+      position: absolute;
+      user-select: none;
+      filter: drop-shadow(0 1px 1px rgba(15, 23, 42, 0.08));
+    }
+    #lightbox-modal {
+      backdrop-filter: blur(6px);
+    }
+    #app-content, #login-screen {
+      position: relative;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Fondo con sellitos de pasaporte detallados tipo ilustración -->
+  <div class="travel-bg-layer" aria-hidden="true">
+    <svg class="passport-svg-stamp" style="top: 4%; left: 2%; width: 175px; transform: rotate(-11deg); opacity: 0.56;" viewBox="0 0 220 118" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="212" height="110" rx="10" stroke="#1E293B" stroke-width="3.5"/>
+      <rect x="10" y="10" width="200" height="98" rx="6" stroke="#1E293B" stroke-width="1.5" stroke-dasharray="4 2"/>
+      <text x="20" y="34" fill="#0F172A" font-family="Nunito, sans-serif" font-weight="900" font-size="18" letter-spacing="2">NL</text>
+      <path d="M56 26 L68 24 L74 16 L77 16 L75 24 L82 23 L85 20 L87 20 L86 25 L87 30 L85 30 L82 27 L75 26 L77 34 L74 34 L68 26 L56 28 Z" fill="#0F172A"/>
+      <text x="98" y="32" fill="#0F172A" font-family="Nunito, sans-serif" font-weight="800" font-size="15" letter-spacing="1">25.02.2018</text>
+      <line x1="16" y1="42" x2="204" y2="42" stroke="#1E293B" stroke-width="1.5"/>
+      <text x="110" y="57" text-anchor="middle" fill="#1E293B" font-family="Nunito, sans-serif" font-weight="800" font-size="11" letter-spacing="4">IMMIGRATION</text>
+      <line x1="16" y1="64" x2="204" y2="64" stroke="#1E293B" stroke-width="1.5"/>
+      <text x="110" y="86" text-anchor="middle" fill="#0F172A" font-family="Nunito, sans-serif" font-weight="900" font-size="19" letter-spacing="2">AMSTERDAM</text>
+      <line x1="16" y1="93" x2="204" y2="93" stroke="#1E293B" stroke-width="1.2"/>
+      <text x="110" y="104" text-anchor="middle" fill="#1E293B" font-family="Nunito, sans-serif" font-weight="800" font-size="8.5" letter-spacing="1.4">KINGDOM OF THE NETHERLANDS</text>
+    </svg>
+
+    <svg class="passport-svg-stamp" style="top: 6%; left: 26%; width: 138px; transform: rotate(9deg); opacity: 0.36;" viewBox="0 0 150 150" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="75" cy="75" r="68" stroke="#1D4ED8" stroke-width="4"/>
+      <circle cx="75" cy="75" r="59" stroke="#1D4ED8" stroke-width="1.5" stroke-dasharray="3 2"/>
+      <circle cx="75" cy="75" r="36" stroke="#1D4ED8" stroke-width="2"/>
+      <path id="arcTop" d="M 24,75 A 51,51 0 1,1 126,75" fill="none"/>
+      <text fill="#1E3A8A" font-family="Nunito, sans-serif" font-weight="900" font-size="12" letter-spacing="3.2">
+        <textPath href="#arcTop" startOffset="12%">IMMIGRATION</textPath>
+      </text>
+      <path id="arcBot" d="M 124,80 A 50,50 0 0,1 26,80" fill="none"/>
+      <text fill="#1E3A8A" font-family="Nunito, sans-serif" font-weight="800" font-size="10" letter-spacing="2.2">
+        <textPath href="#arcBot" startOffset="22%">CUSTOMS</textPath>
+      </text>
+      <rect x="33" y="62" width="84" height="24" rx="4" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="2.2"/>
+      <text x="75" y="79" text-anchor="middle" fill="#1E3A8A" font-family="Nunito, sans-serif" font-weight="900" font-size="14" letter-spacing="1.5">ARRIVAL</text>
+      <polygon points="75,92 77.5,97 83,97.8 79,101.6 80,107 75,104.3 70,107 71,101.6 67,97.8 72.5,97" fill="#1D4ED8"/>
+    </svg>
+
+    <svg class="passport-svg-stamp" style="top: 5%; right: 3%; width: 135px; transform: rotate(13deg); opacity: 0.56;" viewBox="0 0 150 112" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="5" y="5" width="140" height="102" rx="6" stroke="#1E293B" stroke-width="3.5"/>
+      <rect x="11" y="11" width="128" height="90" rx="3" stroke="#1E293B" stroke-width="1.5"/>
+      <path d="M58 34 L72 30 L80 18 L84 19 L81 31 L93 29 L98 24 L101 25 L98 33 L100 41 L97 41 L93 36 L81 36 L84 48 L80 48 L72 36 L58 38 Z" fill="#0F172A"/>
+      <line x1="16" y1="55" x2="134" y2="55" stroke="#1E293B" stroke-width="1.8"/>
+      <text x="75" y="79" text-anchor="middle" fill="#0F172A" font-family="Nunito, sans-serif" font-weight="900" font-size="21" letter-spacing="2">VENICE</text>
+      <text x="75" y="95" text-anchor="middle" fill="#1E293B" font-family="Nunito, sans-serif" font-weight="900" font-size="13" letter-spacing="4">ITALY</text>
+    </svg>
+
+    <svg class="passport-svg-stamp" style="bottom: 4%; left: 2%; width: 175px; transform: rotate(10deg); opacity: 0.58;" viewBox="0 0 220 122" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="4" y="4" width="212" height="114" rx="10" stroke="#1E293B" stroke-width="3.5"/>
+      <rect x="10" y="10" width="200" height="102" rx="6" stroke="#1E293B" stroke-width="1.5"/>
+      <text x="20" y="29" fill="#0F172A" font-family="Nunito, sans-serif" font-weight="900" font-size="11" letter-spacing="2">JAPAN</text>
+      <circle cx="88" cy="25" r="2" fill="#0F172A"/>
+      <text x="104" y="30" fill="#0F172A" font-family="Nunito, sans-serif" font-weight="900" font-size="13" letter-spacing="3">日本国</text>
+      <path d="M18 52 L32 50 L38 40 L42 41 L39 51 L51 50 L55 45 L58 46 L55 54 L57 62 L54 62 L51 56 L39 56 L42 66 L38 66 L32 56 L18 58 Z" fill="#0F172A"/>
+      <text x="134" y="61" text-anchor="middle" fill="#0F172A" font-family="Nunito, sans-serif" font-weight="900" font-size="22" letter-spacing="2.5">TOKYO</text>
+      <text x="134" y="75" text-anchor="middle" fill="#1E293B" font-family="Nunito, sans-serif" font-weight="800" font-size="8.5" letter-spacing="1.4">INTERNATIONAL AIRPORT</text>
+      <line x1="16" y1="84" x2="204" y2="84" stroke="#1E293B" stroke-width="1.6"/>
+      <text x="110" y="104" text-anchor="middle" fill="#0F172A" font-family="Nunito, sans-serif" font-weight="900" font-size="16" letter-spacing="2">29.11.2018</text>
+    </svg>
+  </div>
+
+  <!-- ==================== PANTALLA DE LOGIN ==================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-cream p-4 overflow-y-auto">
+    <div class="absolute top-10 left-10 text-peach/20 animate-float"><i data-lucide="cloud" class="w-24 h-24 fill-current"></i></div>
+    <div class="absolute bottom-16 right-12 text-skySoft/20 animate-float" style="animation-delay: 1.5s;"><i data-lucide="cloud" class="w-32 h-32 fill-current"></i></div>
+
+    <div class="card-soft max-w-md w-full p-8 text-center relative z-10 my-4">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-peachLight text-peach mb-4 animate-float">
+        <i data-lucide="plane" class="w-8 h-8"></i>
+      </div>
+      
+      <h1 class="font-cursive text-4xl text-peach mb-1">Loli por el mundo</h1>
+      <p class="text-sm text-gray-500 mb-6">Acceso habilitado solo para cuentas autorizadas</p>
+
+      <form id="login-form" class="space-y-4 text-left">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Usuario o Email</label>
+          <input type="text" id="login-identifier" required placeholder="Tu usuario o email autorizado" 
+            class="w-full px-4 py-3 rounded-xl border border-orange-100 bg-orange-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-peach transition">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Contraseña</label>
+          <input type="password" id="login-password" required placeholder="••••••••" 
+            class="w-full px-4 py-3 rounded-xl border border-orange-100 bg-orange-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-peach transition">
+        </div>
+
+        <div class="flex items-center justify-between text-xs pt-0.5">
+          <button type="button" onclick="openAliasModal()" class="font-bold text-sky-600 hover:underline flex items-center gap-1">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+            <span>Crear / vincular usuario</span>
+          </button>
+          <button type="button" id="reset-pass-btn" onclick="handleForgotPassword()" class="font-bold text-peach hover:underline flex items-center gap-1">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+            <span>Recuperar contraseña</span>
+          </button>
+        </div>
+        
+        <p id="login-feedback" class="text-xs hidden font-semibold text-center rounded-xl p-2.5"></p>
+
+        <button type="submit" id="login-btn"
+          class="w-full py-3.5 rounded-xl bg-peach hover:bg-orange-500 text-white font-bold shadow-md shadow-orange-200 transition flex items-center justify-center gap-2">
+          <span>Despegar</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CREAR / VINCULAR USUARIO ==================== -->
+  <div id="alias-modal" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="card-soft max-w-md w-full p-6 sm:p-7 relative">
+      <button onclick="closeAliasModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <h3 class="font-cursive text-2xl text-peach mb-1">Usuario y Email Autorizado</h3>
+      <p class="text-xs text-gray-500 mb-5">
+        Solo se permiten usuarios asociados a cuentas previamente habilitadas por la familia.
+      </p>
+
+      <form id="alias-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Nombre de usuario *</label>
+          <input type="text" id="alias-username" required placeholder="Ej: seba, lau o papa"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-peach focus:outline-none text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Email autorizado *</label>
+          <input type="email" id="alias-email" required autocomplete="email" placeholder="Ingresá tu correo habilitado"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-peach focus:outline-none text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Contraseña *</label>
+          <input type="password" id="alias-password" required minlength="6" placeholder="Mínimo 6 caracteres"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-peach focus:outline-none text-sm">
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs font-bold text-gray-600 cursor-pointer select-none">
+          <input type="checkbox" id="alias-create-auth" checked class="w-4 h-4 accent-peach rounded">
+          <span>Crear usuario en Firebase si este email aún no tiene cuenta</span>
+        </label>
+
+        <p id="alias-feedback" class="text-xs hidden font-semibold text-center rounded-xl p-2"></p>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeAliasModal()" class="px-4 py-2 rounded-xl text-xs font-bold text-gray-500 hover:bg-gray-100">
+            Cancelar
+          </button>
+          <button type="submit" id="alias-submit-btn" class="px-5 py-2 rounded-xl bg-peach hover:bg-orange-500 text-white text-xs font-bold shadow-sm transition">
+            Guardar y Vincular
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== APLICACIÓN PRINCIPAL ==================== -->
+  <div id="app-content" class="hidden flex-1 flex flex-col">
+    
+    <!-- HEADER -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-orange-100 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        
+        <div class="flex flex-col items-start">
+          <div class="relative inline-block">
+            <a href="#top" onclick="goHomeFromTitle(event)" title="Volver a la página principal"
+              class="inline-flex items-center gap-2 group focus:outline-none">
+              <h1 class="font-cursive text-3xl sm:text-4xl text-peach group-hover:opacity-90 transition tracking-wide select-none">
+                Loli por el mundo <span class="not-italic text-2xl sm:text-3xl align-middle" aria-hidden="true">🌍</span>
+              </h1>
+            </a>
+            <div class="relative w-full h-9 -mt-1 overflow-visible">
+              <svg class="w-full h-full overflow-visible" viewBox="0 0 320 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path class="flight-path-svg" 
+                  d="M 6 20 C 56 34, 104 33, 132 18 C 154 6, 134 -3, 125 11 C 117 24, 154 34, 212 22 C 252 14, 276 14, 294 16" 
+                  stroke="#38BDF8" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="5 5"/>
+              </svg>
+              <svg class="plane-loop-runner absolute top-0 left-0 w-7 h-7 overflow-visible pointer-events-none" viewBox="-16 -14 32 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <g transform="rotate(90)">
+                  <path d="M0 -13 C2.4 -9 2.6 -3 2.3 3 L2.1 10 L5.5 13.5 L5.5 15 L1.5 13.8 L0 15.2 L-1.5 13.8 L-5.5 15 L-5.5 13.5 L-2.1 10 L-2.3 3 C-2.6 -3 -2.4 -9 0 -13 Z" fill="#FF7043" stroke="#E65100" stroke-width="0.7" stroke-linejoin="round"/>
+                  <path d="M2.2 -3 L13.5 3.5 L13.5 5.6 L2.1 2.2 Z" fill="#FF8A65" stroke="#E65100" stroke-width="0.65" stroke-linejoin="round"/>
+                  <path d="M-2.2 -3 L-13.5 3.5 L-13.5 5.6 L-2.1 2.2 Z" fill="#FF8A65" stroke="#E65100" stroke-width="0.65" stroke-linejoin="round"/>
+                  <path d="M11.5 2.3 L13.5 3.5 L13.5 5.6 L11.5 4.8 Z" fill="#4FC3F7"/>
+                  <path d="M-11.5 2.3 L-13.5 3.5 L-13.5 5.6 L-11.5 4.8 Z" fill="#4FC3F7"/>
+                  <circle cx="0" cy="-7.5" r="0.9" fill="#FFFBF5"/>
+                  <circle cx="0" cy="-5" r="0.8" fill="#FFFBF5"/>
+                  <circle cx="0" cy="-2.7" r="0.8" fill="#FFFBF5"/>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="cloud-status" title="Estado de sincronización con Firebase"
+            class="px-3 py-1.5 rounded-xl bg-gray-100 text-gray-500 text-xs font-extrabold flex items-center gap-2 border border-gray-200/70 transition">
+            <span id="cloud-status-dot" class="w-2.5 h-2.5 rounded-full bg-gray-400"></span>
+            <span id="cloud-status-text">Conectando...</span>
+          </div>
+
+          <button onclick="shareAppOnWhatsApp()" title="Compartir resumen por WhatsApp"
+            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-sm transition flex items-center gap-1.5">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span class="hidden md:inline">WhatsApp</span>
+          </button>
+
+          <button onclick="openStoryMode()" 
+            class="px-3.5 py-2 rounded-xl bg-skyLight hover:bg-sky-200 text-sky-700 font-bold text-sm transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Modo Recuerdos</span>
+          </button>
+
+          <button onclick="openPassportModal()" 
+            class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-sm transition flex items-center gap-1.5">
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span class="hidden lg:inline">Pasaporte</span>
+          </button>
+
+          <button onclick="openNewTripModal()" 
+            class="px-4 py-2 rounded-xl bg-peach hover:bg-orange-500 text-white font-bold text-sm shadow-sm shadow-orange-200 transition flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Nuevo Viaje</span>
+          </button>
+
+          <button onclick="openAliasModal()" title="Administrar usuario asociado al email"
+            class="p-2 rounded-xl text-gray-400 hover:text-sky-600 hover:bg-sky-50 transition">
+            <i data-lucide="user-cog" class="w-5 h-5"></i>
+          </button>
+
+          <button onclick="logout()" title="Cerrar sesión"
+            class="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition">
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de pestañas principales -->
+      <div class="max-w-6xl mx-auto px-4 pb-2.5 flex items-center gap-2 border-t border-orange-100/70 pt-2">
+        <button type="button" id="tab-btn-bitacora" onclick="switchMainTab('bitacora')"
+          class="px-4 py-2 rounded-xl bg-peach text-white font-extrabold text-xs sm:text-sm shadow-xs transition flex items-center gap-2">
+          <i data-lucide="map-pinned" class="w-4 h-4"></i>
+          <span>Bitácora y Mapa</span>
+        </button>
+        <button type="button" id="tab-btn-stats" onclick="switchMainTab('stats')"
+          class="px-4 py-2 rounded-xl bg-white hover:bg-orange-50 text-gray-600 border border-orange-200/80 font-extrabold text-xs sm:text-sm transition flex items-center gap-2">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 text-peach"></i>
+          <span>Estadísticas</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="max-w-6xl mx-auto w-full px-4 py-6 space-y-8 flex-1">
+
+      <!-- VISTA 1: BITÁCORA Y MAPA -->
+      <div id="view-bitacora" class="space-y-8">
+      <div class="bg-gradient-to-r from-[#F9C9B3] via-[#E8DAC7] to-[#BDE0FA] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 border-2 border-[#C7AC92] shadow-md">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="triggerLoliProfilePhotoUpload()" title="Cambiar foto de perfil de Loli"
+            class="relative group w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-peach shadow-sm text-2xl overflow-hidden border-2 border-white hover:border-peach transition shrink-0">
+            <span id="loli-profile-avatar-content">👶🏻</span>
+            <span class="absolute inset-x-0 bottom-0 bg-black/55 text-[8px] font-extrabold text-white uppercase tracking-tighter py-0.5 opacity-90 group-hover:opacity-100">
+              Foto
+            </span>
+          </button>
+          <input type="file" id="loli-profile-photo-input" accept="image/*" class="hidden" onchange="handleLoliProfilePhotoSelected(event)">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-wider text-orange-500">Nuestra pequeña copiloto</p>
+            <p class="text-base sm:text-lg font-extrabold text-gray-800">
+              Hoy Loli tiene <span id="loli-current-age" class="text-peach">...</span>
+            </p>
+          </div>
+        </div>
+        <div id="loli-birthdate-banner" class="text-xs sm:text-sm text-gray-600 bg-white/80 px-4 py-2 rounded-xl font-semibold">
+          🗓️ Nació el 19 de Marzo de 2025
+        </div>
+      </div>
+
+      <!-- MÉTRICAS -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="card-soft p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Distancia Volada</span>
+            <div class="w-9 h-9 rounded-xl bg-peachLight text-peach flex items-center justify-center">
+              <i data-lucide="compass" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-miles-total" class="text-3xl font-extrabold text-gray-800">0</span>
+            <span class="text-sm font-bold text-gray-400">millas totales</span>
+          </div>
+          <p class="mt-1 text-xs font-bold text-gray-600 flex items-center gap-1.5">
+            <span>🌍 Vueltas al mundo:</span>
+            <span id="stat-world-laps" class="text-peach font-extrabold">0.00</span>
+          </p>
+          <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+            <span class="text-gray-500 font-semibold">Últimos 12 meses:</span>
+            <span class="px-2.5 py-1 rounded-lg bg-orange-50 text-peach font-extrabold">
+              <span id="stat-miles-year">0</span> mi
+            </span>
+          </div>
+        </div>
+
+        <div class="card-soft p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Horas en el Aire</span>
+            <div class="w-9 h-9 rounded-xl bg-skyLight text-sky-600 flex items-center justify-center">
+              <i data-lucide="clock" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span id="stat-hours-total" class="text-3xl font-extrabold text-gray-800">0</span>
+            <span class="text-sm font-bold text-gray-400">hs aprox. totales</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+            <span class="text-gray-500 font-semibold">Últimos 12 meses:</span>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-600 font-extrabold">
+              <span id="stat-hours-year">0</span> hs
+            </span>
+          </div>
+        </div>
+
+        <div class="card-soft p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Pasaporte de Loli</span>
+            <div class="w-9 h-9 rounded-xl bg-mintLight text-green-600 flex items-center justify-center">
+              <i data-lucide="globe" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-4">
+            <div>
+              <span id="stat-countries-total" class="text-3xl font-extrabold text-gray-800">0</span>
+              <span class="text-sm font-bold text-gray-400">países</span>
+            </div>
+            <div class="text-gray-300">|</div>
+            <div>
+              <span id="stat-trips-total" class="text-2xl font-extrabold text-gray-700">0</span>
+              <span class="text-sm font-bold text-gray-400">vuelos</span>
+            </div>
+          </div>
+          <div class="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
+            <span class="text-gray-500 font-semibold">Ciudades exploradas:</span>
+            <span class="px-2.5 py-1 rounded-lg bg-green-50 text-green-600 font-extrabold">
+              <span id="stat-cities-total">0</span> ciudades
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAPA + LISTA DESPLEGABLE DE PAÍSES -->
+      <section class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+        <div class="xl:col-span-3 card-soft p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+            <h2 class="font-extrabold text-lg text-gray-800 flex items-center gap-2">
+              <i data-lucide="map" class="w-5 h-5 text-peach"></i>
+              Mapa de nuestras rutas
+            </h2>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold text-gray-500">
+              <span class="flex items-center gap-1"><span class="w-4 border-t-2 border-dotted border-[#FF8A65] inline-block"></span> Internacional</span>
+              <span class="flex items-center gap-1"><span class="w-4 border-t-2 border-dotted border-[#0284C7] inline-block"></span> Doméstico</span>
+              <span class="flex items-center gap-1"><span class="text-xs leading-none">✈️</span> Rumbo</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-skySoft inline-block"></span> Aeropuertos</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> Pins en vivo</span>
+            </div>
+          </div>
+          <div id="map" class="flex-1"></div>
+        </div>
+
+        <div class="xl:col-span-1 card-soft p-5 flex flex-col max-h-[690px]">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-extrabold text-lg text-gray-800 flex items-center gap-2">
+              <i data-lucide="flag" class="w-5 h-5 text-mint"></i>
+              Países Visitados
+            </h2>
+            <span id="badge-countries-count" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-mintLight text-green-700">0</span>
+          </div>
+          
+          <div id="countries-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1">
+            <p class="text-sm text-gray-400 text-center py-10">Aún no hay países cargados. ¡Agregá el primer vuelo!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BITÁCORA DE VIAJES -->
+      <section class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="font-extrabold text-xl text-gray-800 flex items-center gap-2">
+            <i data-lucide="book-open" class="w-5 h-5 text-peach"></i>
+            Bitácora de Aventuras
+          </h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:flex-initial min-w-[220px]">
+              <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input
+                type="text"
+                id="filter-search"
+                oninput="renderTrips()"
+                placeholder="Ciudad, IATA o aerolínea..."
+                class="w-full text-sm font-bold text-gray-700 bg-white border border-orange-100 rounded-xl pl-9 pr-8 py-2 focus:outline-none focus:ring-2 focus:ring-peach"
+              >
+              <button
+                type="button"
+                id="clear-search-btn"
+                onclick="clearTripSearch()"
+                title="Limpiar búsqueda"
+                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 text-xs font-extrabold"
+              >✕</button>
+            </div>
+            <select id="filter-tag" onchange="renderTrips()" class="text-sm font-bold text-gray-600 bg-white border border-orange-100 rounded-xl px-3 py-2 focus:outline-none">
+              <option value="all">Todos los hitos</option>
+              <option value="Primer vuelo">✈️ Primer vuelo</option>
+              <option value="Primera playa">🏖️ Primera playa</option>
+              <option value="Durmió todo el viaje">😴 Durmió todo el viaje</option>
+              <option value="Avión grande">🛫 Avión grande</option>
+              <option value="Miró por la ventanilla">🪟 Miró por la ventanilla</option>
+              <option value="Comió en el avión">🍎 Comió en el avión</option>
+              <option value="Vuelo nocturno">🌙 Vuelo nocturno</option>
+              <option value="Nuevo país">🌍 Nuevo país</option>
+              <option value="Nueva ciudad">🏙️ Nueva ciudad</option>
+              <option value="larga distancia">🧭 Larga distancia</option>
+              <option value="Con Loli">👶🏻 Con Loli</option>
+            </select>
+            <select id="filter-year" onchange="renderTrips()" class="text-sm font-bold text-gray-600 bg-white border border-orange-100 rounded-xl px-3 py-2 focus:outline-none">
+              <option value="all">Todos los años</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="trips-container" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+      </section>
+      </div>
+
+      <!-- VISTA 2: ESTADÍSTICAS DETALLADAS -->
+      <section id="view-stats" class="hidden space-y-6">
+        <div class="card-soft p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-extrabold uppercase tracking-widest text-peach">Radiografía de vuelos</span>
+            <h2 class="font-cursive text-3xl text-gray-800 mt-0.5">Estadísticas de Loli por el mundo</h2>
+            <p class="text-xs sm:text-sm text-gray-600 mt-1">
+              Desglose actualizado automáticamente con cada vuelo registrado en la bitácora.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <div class="px-3.5 py-2 rounded-xl bg-white border border-orange-200/70 text-xs font-extrabold text-gray-700">
+              ✈️ Vuelos: <span id="stats-summary-flights" class="text-peach">0</span>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-white border border-orange-200/70 text-xs font-extrabold text-gray-700">
+              🌍 Vueltas al mundo: <span id="stats-summary-laps" class="text-sky-700">0.00</span>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-white border border-orange-200/70 text-xs font-extrabold text-gray-700">
+              🧭 Ruta más volada: <span id="stats-summary-top-route" class="text-emerald-700">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="stats-breakdown-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+      </section>
+    </main>
+
+    <footer class="text-center py-6 text-xs text-gray-400 font-semibold">
+      Hecho con ❤️ para Loli • Cada kilómetro juntos es un recuerdo para siempre
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL: DETALLE RÁPIDO DEL VIAJE ==================== -->
+  <div id="trip-detail-modal" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card-soft max-w-xl w-full p-6 sm:p-7 my-8 max-h-[90vh] overflow-y-auto relative space-y-4">
+      <button type="button" onclick="closeTripDetailModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+
+      <div id="trip-detail-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: NUEVO / EDITAR VIAJE ==================== -->
+  <div id="trip-modal" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card-soft max-w-2xl w-full p-6 sm:p-8 my-8 max-h-[90vh] overflow-y-auto relative">
+      <button onclick="closeTripModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+
+      <h3 id="modal-title" class="font-cursive text-3xl text-peach mb-1">Registrar nuevo vuelo</h3>
+      <p class="text-xs text-gray-500 mb-6">Completá los datos del viaje; las millas, horas, hitos automáticos y la edad de Loli se calculan solos.</p>
+
+      <form id="trip-form" class="space-y-5">
+        <input type="hidden" id="trip-id">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-orange-50/50 p-4 rounded-2xl border border-orange-100">
+          <div>
+            <label class="block text-xs font-bold uppercase text-gray-500 mb-1">Fecha del vuelo *</label>
+            <input type="date" id="trip-date" required onchange="updatePreviewAge()"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-orange-200 bg-white focus:outline-none focus:ring-2 focus:ring-peach">
+          </div>
+          <div class="flex flex-col justify-center">
+            <span class="text-xs font-bold uppercase text-gray-400">Edad de Loli en este viaje:</span>
+            <span id="preview-loli-age" class="text-base font-extrabold text-peach mt-1">Seleccioná una fecha</span>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl border border-gray-100 bg-gray-50/50 space-y-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600 flex items-center gap-1.5">
+            <i data-lucide="plane-takeoff" class="w-4 h-4"></i> Aeropuerto de Salida
+          </span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-500 mb-1">Código IATA *</label>
+              <input type="text" id="origin-iata" maxlength="3" required placeholder="Ej: EZE" oninput="handleIataInput('origin')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 uppercase font-extrabold tracking-wider bg-white focus:ring-2 focus:ring-skySoft focus:outline-none">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-gray-500 mb-1">Ciudad *</label>
+              <input type="text" id="origin-city" list="cities-datalist" required placeholder="Ej: Buenos Aires" oninput="handleCityInput('origin')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-skySoft focus:outline-none">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1">País de Salida *</label>
+            <input type="text" id="origin-country" required placeholder="Ej: Argentina"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none">
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl border border-gray-100 bg-gray-50/50 space-y-3">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-peach flex items-center gap-1.5">
+            <i data-lucide="plane-landing" class="w-4 h-4"></i> Aeropuerto de Destino
+          </span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-gray-500 mb-1">Código IATA *</label>
+              <input type="text" id="dest-iata" maxlength="3" required placeholder="Ej: PUJ" oninput="handleIataInput('dest')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 uppercase font-extrabold tracking-wider bg-white focus:ring-2 focus:ring-peach focus:outline-none">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-gray-500 mb-1">Ciudad *</label>
+              <input type="text" id="dest-city" list="cities-datalist" required placeholder="Ej: Punta Cana" oninput="handleCityInput('dest')"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white focus:ring-2 focus:ring-peach focus:outline-none">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1">País de Destino *</label>
+            <input type="text" id="dest-country" required placeholder="Ej: República Dominicana"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none">
+          </div>
+        </div>
+
+        <div id="custom-coords-box" class="hidden p-3 rounded-xl bg-yellow-50 border border-yellow-200 text-xs space-y-2">
+          <p class="font-bold text-yellow-800">⚠️ Uno de los aeropuertos no está en la lista automática. Podés ingresar sus coordenadas (opcional, para trazarlo en el mapa):</p>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" step="any" id="custom-origin-lat" placeholder="Latitud Origen (ej: -34.82)" class="p-2 rounded border bg-white">
+            <input type="number" step="any" id="custom-origin-lng" placeholder="Longitud Origen (ej: -58.53)" class="p-2 rounded border bg-white">
+            <input type="number" step="any" id="custom-dest-lat" placeholder="Latitud Destino" class="p-2 rounded border bg-white">
+            <input type="number" step="any" id="custom-dest-lng" placeholder="Longitud Destino" class="p-2 rounded border bg-white">
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl border border-emerald-100 bg-emerald-50/40 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+              <i data-lucide="map-pin" class="w-4 h-4"></i> Ubicación en vivo (GPS)
+            </span>
+            <button type="button" id="geo-btn" onclick="captureLiveLocationInModal()"
+              class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+              <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+              <span>Marcar ubicación actual</span>
+            </button>
+          </div>
+          
+          <input type="hidden" id="live-lat">
+          <input type="hidden" id="live-lng">
+          <input type="hidden" id="live-timestamp">
+
+          <div id="live-geo-status" class="text-xs text-gray-500 font-semibold">
+            Opcional: guardá el punto exacto donde están ahora mismo.
+          </div>
+
+          <div id="live-geo-label-box" class="hidden space-y-2">
+            <input type="text" id="live-label" placeholder="Nombre del lugar (ej: Playa Bávaro, Puerta A4, Hotel...)"
+              class="w-full px-3.5 py-2 rounded-xl border border-emerald-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+            <button type="button" onclick="clearLiveLocationInModal()" class="text-[11px] font-bold text-red-500 hover:underline">
+              Quitar ubicación en vivo
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1">Aerolínea *</label>
+            <select id="trip-airline-preset" onchange="syncPresetToInput('trip-airline-preset', 'trip-airline')"
+              class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 mb-1.5 focus:ring-2 focus:ring-peach focus:outline-none">
+              <option value="">Elegir aerolínea...</option>
+              <option value="Aerolíneas Argentinas">Aerolíneas Argentinas</option>
+              <option value="Flybondi">Flybondi</option>
+              <option value="JetSMART">JetSMART</option>
+              <option value="LATAM Airlines">LATAM Airlines</option>
+              <option value="Sky Airline">Sky Airline</option>
+              <option value="Copa Airlines">Copa Airlines</option>
+              <option value="Iberia">Iberia</option>
+              <option value="otra">Otra aerolínea...</option>
+            </select>
+            <input type="text" id="trip-airline" required placeholder="Ej: LATAM Airlines"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-peach focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1">N° de vuelo (opcional)</label>
+            <input type="text" id="trip-flight-number" placeholder="Ej: LA1234"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 uppercase font-bold focus:ring-2 focus:ring-peach focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1">Aeronave / Matrícula (opcional)</label>
+            <select id="trip-aircraft-preset" onchange="syncPresetToInput('trip-aircraft-preset', 'trip-aircraft')"
+              class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-bold text-gray-700 mb-1.5 focus:ring-2 focus:ring-peach focus:outline-none">
+              <option value="">Elegir aeronave...</option>
+              <option value="Airbus A320">Airbus A320</option>
+              <option value="Airbus A321">Airbus A321</option>
+              <option value="Airbus A330">Airbus A330</option>
+              <option value="Boeing 737">Boeing 737</option>
+              <option value="Boeing 787">Boeing 787</option>
+              <option value="Embraer E190">Embraer E190</option>
+              <option value="otro">Otra aeronave...</option>
+            </select>
+            <input type="text" id="trip-aircraft" placeholder="Ej: Airbus A320 / B787"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-peach focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1">Duración real (opcional)</label>
+            <input type="text" id="trip-actual-duration" placeholder="Ej: 2h 15m"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-peach focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1">Tipo de tramo / Conexión</label>
+            <select id="trip-connection-type" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white font-bold text-sm text-gray-700 focus:ring-2 focus:ring-peach focus:outline-none">
+              <option value="Directo">Directo</option>
+              <option value="Con escala">Con escala</option>
+              <option value="Conexión">Conexión</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-500 mb-1">Asiento / Momento</label>
+            <select id="trip-cabin-vibe" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white font-bold text-sm text-gray-700 focus:ring-2 focus:ring-peach focus:outline-none">
+              <option value="">Sin especificar</option>
+              <option value="Ventanilla">🪟 Ventanilla</option>
+              <option value="Pasillo">🚶 Pasillo</option>
+              <option value="Vuelo nocturno">🌙 Vuelo nocturno</option>
+              <option value="Vuelo de día">☀️ Vuelo de día</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl border border-gray-100 bg-gray-50/50 space-y-3">
+          <label class="text-xs font-extrabold uppercase tracking-wider text-gray-600 flex items-center gap-1.5">
+            <i data-lucide="users" class="w-4 h-4 text-peach"></i>
+            Pasajeros de este viaje
+          </label>
+          <div class="flex flex-wrap gap-3">
+            <label class="inline-flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-gray-200 cursor-pointer select-none text-sm font-bold text-gray-700 hover:border-peach transition">
+              <input type="checkbox" id="pax-loli" checked class="w-4 h-4 accent-peach rounded cursor-pointer">
+              <span>👶🏻 Loli</span>
+            </label>
+            <label class="inline-flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-gray-200 cursor-pointer select-none text-sm font-bold text-gray-700 hover:border-peach transition">
+              <input type="checkbox" id="pax-mama" checked class="w-4 h-4 accent-peach rounded cursor-pointer">
+              <span>👩🏻 Mamá</span>
+            </label>
+            <label class="inline-flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-gray-200 cursor-pointer select-none text-sm font-bold text-gray-700 hover:border-peach transition">
+              <input type="checkbox" id="pax-papa" checked class="w-4 h-4 accent-peach rounded cursor-pointer">
+              <span>👨🏻 Papá</span>
+            </label>
+            <label class="inline-flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-gray-200 cursor-pointer select-none text-sm font-bold text-gray-700 hover:border-peach transition">
+              <input type="checkbox" id="pax-others" onchange="toggleOthersPaxInput()" class="w-4 h-4 accent-peach rounded cursor-pointer">
+              <span>➕ Otros</span>
+            </label>
+          </div>
+          <div id="pax-others-wrapper" class="hidden pt-1">
+            <input type="text" id="pax-others-names" placeholder="Nombres de otros pasajeros (ej: Abuelos, Tía Flor, Primo Santi...)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-peach">
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-bold uppercase text-peach flex items-center gap-1.5">
+            <i data-lucide="star" class="w-4 h-4"></i> Anécdotas e Hitos de Loli
+          </label>
+          <div class="flex flex-wrap gap-1.5" id="quick-milestones-chips">
+            <button type="button" onclick="toggleMilestoneChip('Primer vuelo')" data-chip="Primer vuelo" class="milestone-chip px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-orange-200 text-gray-600 hover:border-peach transition">✈️ Primer vuelo</button>
+            <button type="button" onclick="toggleMilestoneChip('Primera playa')" data-chip="Primera playa" class="milestone-chip px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-orange-200 text-gray-600 hover:border-peach transition">🏖️ Primera playa</button>
+            <button type="button" onclick="toggleMilestoneChip('Durmió todo el viaje')" data-chip="Durmió todo el viaje" class="milestone-chip px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-orange-200 text-gray-600 hover:border-peach transition">😴 Durmió todo el viaje</button>
+            <button type="button" onclick="toggleMilestoneChip('Avión grande')" data-chip="Avión grande" class="milestone-chip px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-orange-200 text-gray-600 hover:border-peach transition">🛫 Avión grande</button>
+            <button type="button" onclick="toggleMilestoneChip('Miró por la ventanilla')" data-chip="Miró por la ventanilla" class="milestone-chip px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-orange-200 text-gray-600 hover:border-peach transition">🪟 Miró por la ventanilla</button>
+            <button type="button" onclick="toggleMilestoneChip('Comió en el avión')" data-chip="Comió en el avión" class="milestone-chip px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-orange-200 text-gray-600 hover:border-peach transition">🍎 Comió en el avión</button>
+            <button type="button" onclick="toggleMilestoneChip('Vuelo nocturno')" data-chip="Vuelo nocturno" class="milestone-chip px-2.5 py-1 rounded-full text-xs font-bold bg-white border border-orange-200 text-gray-600 hover:border-peach transition">🌙 Vuelo nocturno</button>
+          </div>
+          <textarea id="trip-milestones" rows="2" placeholder="Ej: ¡Su primer vuelo! Durmió todo el despegue, probó mango por primera vez..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-orange-200 bg-orange-50/20 focus:bg-white focus:ring-2 focus:ring-peach focus:outline-none text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-gray-500 mb-1 flex items-center gap-1.5">
+            <i data-lucide="sticky-note" class="w-4 h-4"></i> Notas del viaje
+          </label>
+          <textarea id="trip-notes" rows="2" placeholder="Hotel donde nos quedamos, tips, clima, recuerdos extras..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-peach focus:outline-none text-sm"></textarea>
+        </div>
+
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <label class="block text-xs font-bold uppercase text-gray-500 flex items-center gap-1.5">
+              <i data-lucide="camera" class="w-4 h-4"></i> Fotitos del viaje
+            </label>
+            <button type="button" id="clear-all-photos-btn" onclick="clearAllSelectedPhotos()" class="hidden text-xs font-bold text-red-500 hover:underline">
+              Quitar todas las fotos
+            </button>
+          </div>
+          <input type="file" id="trip-photos" multiple accept="image/*" onchange="handleNewPhotosSelected(event)"
+            class="w-full text-sm text-gray-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-peachLight file:text-peach hover:file:bg-orange-200 cursor-pointer">
+          <p class="text-[11px] text-gray-400 mt-1">Se comprimen automáticamente y se guardan directo en Firestore (límite de 1.000 KB por viaje).</p>
+          <div id="photo-size-meter" class="mt-2.5 p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 transition-colors">
+            <div class="flex items-center justify-between text-xs font-extrabold mb-1.5">
+              <span id="photo-size-label" class="text-emerald-800">🟢 Peso estimado: 0 KB / 1.000 KB</span>
+              <span id="photo-size-status" class="text-emerald-700">Sin fotos</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-white/90 overflow-hidden border border-black/5">
+              <div id="photo-size-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div id="new-photos-preview" class="flex flex-wrap gap-2.5 mt-3"></div>
+          <div id="existing-photos-preview" class="flex flex-wrap gap-2.5 mt-3"></div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-3">
+          <button type="button" onclick="closeTripModal()" class="px-5 py-2.5 rounded-xl font-bold text-gray-500 hover:bg-gray-100 transition">
+            Cancelar
+          </button>
+          <button type="submit" id="save-trip-btn" class="px-6 py-2.5 rounded-xl bg-peach hover:bg-orange-500 text-white font-bold shadow-md shadow-orange-200 transition flex items-center gap-2">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Guardar Viaje</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: MODO CÁPSULA DEL TIEMPO / RECUERDOS ==================== -->
+  <div id="story-modal" class="fixed inset-0 z-50 hidden bg-cream overflow-y-auto">
+    <div class="max-w-4xl mx-auto px-4 py-8">
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-peach">Cápsula del Tiempo</span>
+          <h2 class="font-cursive text-4xl text-gray-800">La historia de Loli volando</h2>
+        </div>
+        <button onclick="closeStoryMode()" class="px-4 py-2 rounded-xl bg-white border border-gray-200 font-bold text-sm hover:bg-gray-50 flex items-center gap-2">
+          <i data-lucide="x" class="w-4 h-4"></i> Volver
+        </button>
+      </div>
+
+      <div id="story-content" class="space-y-10"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PASAPORTE DE LOLI ==================== -->
+  <div id="passport-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="card-soft max-w-4xl w-full p-6 sm:p-8 my-8 max-h-[90vh] overflow-y-auto relative space-y-5">
+      <button type="button" onclick="closePassportModal()" class="absolute top-5 right-5 text-gray-400 hover:text-gray-600">
+        <i data-lucide="x" class="w-6 h-6"></i>
+      </button>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pr-8">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-amber-700">Librito de Viajes</span>
+          <h3 class="font-cursive text-3xl text-peach">Pasaporte de Loli</h3>
+        </div>
+        <button type="button" id="passport-book-toggle-btn" onclick="togglePassportBook()"
+          class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-xs transition flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+          <span>Abrir librito</span>
+        </button>
+      </div>
+
+      <div id="passport-content" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LIGHTBOX DE FOTOS ==================== -->
+  <div id="lightbox-modal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-4" onclick="if(event.target===this)closeLightbox()">
+    <div class="relative max-w-4xl w-full flex flex-col items-center gap-3">
+      <button type="button" onclick="closeLightbox()" class="self-end px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white text-gray-800 text-xs font-extrabold flex items-center gap-1.5 shadow">
+        <i data-lucide="x" class="w-4 h-4"></i>
+        <span>Cerrar</span>
+      </button>
+
+      <div class="relative w-full flex items-center justify-center">
+        <button type="button" id="lightbox-prev" onclick="prevLightboxPhoto()" class="hidden sm:flex absolute left-2 z-10 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-gray-800 items-center justify-center shadow">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        <img id="lightbox-img" src="" alt="Foto del viaje" class="max-h-[75vh] max-w-full rounded-2xl shadow-2xl object-contain bg-black/40">
+        <button type="button" id="lightbox-next" onclick="nextLightboxPhoto()" class="hidden sm:flex absolute right-2 z-10 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-gray-800 items-center justify-center shadow">
+          <i data-lucide="chevron-right" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p id="lightbox-caption" class="text-xs font-bold text-white/90 text-center"></p>
+    </div>
+  </div>
+
+  <datalist id="cities-datalist"></datalist>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, getDoc, setDoc, onSnapshot, query, orderBy, enableNetwork, disableNetwork } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCXshzH7A-R11TcLX2L1W2wsZXG4M_ClJY",
+      authDomain: "loli-por-el-mundo.firebaseapp.com",
+      projectId: "loli-por-el-mundo",
+      storageBucket: "loli-por-el-mundo.firebasestorage.app",
+      messagingSenderId: "622209050569",
+      appId: "1:622209050569:web:6ea572d0bfbeb25fa92a18",
+      measurementId: "G-T0YK5XYPB7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const ALLOWED_EMAILS = new Set([
+      "peta842@gmail.com",
+      "laumendoza9@gmail.com",
+      "sn.campilongo@gmail.com"
+    ]);
+
+    function isAllowedEmail(email) {
+      return typeof email === "string" && ALLOWED_EMAILS.has(email.trim().toLowerCase());
+    }
+
+    const DEFAULT_HOLDER = {
+      firstName: "Loli",
+      lastName: "",
+      birthDate: "2025-03-19",
+      nationality: "Argentina",
+      passportNumber: "LOLI-2025-AR",
+      issueCity: "Buenos Aires",
+      expiryDate: "2030-03-19",
+      motto: "Pequeña copiloto • Grandes horizontes"
+    };
+    const HOLDER_STORAGE_KEY = "loli_passport_holder_v1";
+    const COUNTRY_NOTES_STORAGE_KEY = "loli_passport_country_notes_v1";
+    const PROFILE_PHOTO_STORAGE_KEY = "loli_profile_photo_v1";
+    let loliProfilePhotoDataUrl = "";
+    try {
+      loliProfilePhotoDataUrl = localStorage.getItem(PROFILE_PHOTO_STORAGE_KEY) || "";
+    } catch (_) {}
+
+    function renderLoliAvatars() {
+      const bannerAvatar = document.getElementById("loli-profile-avatar-content");
+      const passportAvatar = document.getElementById("passport-holder-avatar-content");
+
+      if (bannerAvatar) {
+        if (loliProfilePhotoDataUrl) {
+          bannerAvatar.innerHTML = `<img src="${loliProfilePhotoDataUrl}" alt="Foto de Loli" class="w-full h-full object-cover">`;
+        } else {
+          bannerAvatar.innerHTML = `👶🏻`;
+        }
+      }
+
+      if (passportAvatar) {
+        if (loliProfilePhotoDataUrl) {
+          passportAvatar.innerHTML = `<img src="${loliProfilePhotoDataUrl}" alt="Foto del titular" class="w-full h-full object-cover">`;
+        } else {
+          passportAvatar.innerHTML = `<span class="text-2xl leading-none">👶🏻</span><span class="text-[8px] font-extrabold uppercase text-amber-800 mt-0.5">TITULAR</span>`;
+        }
+      }
+    }
+
+    async function loadProfilePhotoFromCloud() {
+      if (!auth.currentUser) return;
+      try {
+        const snap = await getDoc(doc(db, "app_settings", "loli_profile"));
+        if (snap.exists() && typeof snap.data()?.photoUrl === "string") {
+          loliProfilePhotoDataUrl = snap.data().photoUrl;
+          try {
+            if (loliProfilePhotoDataUrl) localStorage.setItem(PROFILE_PHOTO_STORAGE_KEY, loliProfilePhotoDataUrl);
+            else localStorage.removeItem(PROFILE_PHOTO_STORAGE_KEY);
+          } catch (_) {}
+          renderLoliAvatars();
+        }
+      } catch (err) {
+        console.warn("No se pudo leer app_settings/loli_profile:", err?.code || err);
+      }
+    }
+
+    window.triggerLoliProfilePhotoUpload = () => {
+      const input = document.getElementById("loli-profile-photo-input");
+      if (input) {
+        input.value = "";
+        input.click();
+      }
+    };
+
+    window.resetLoliProfilePhoto = async () => {
+      loliProfilePhotoDataUrl = "";
+      try { localStorage.removeItem(PROFILE_PHOTO_STORAGE_KEY); } catch (_) {}
+      renderLoliAvatars();
+      try {
+        if (auth.currentUser) {
+          await setDoc(doc(db, "app_settings", "loli_profile"), {
+            photoUrl: "",
+            updatedBy: auth.currentUser.email,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+        }
+      } catch (err) {
+        console.warn("No se pudo limpiar la foto en Firestore:", err?.code || err);
+      }
+    };
+
+    window.handleLoliProfilePhotoSelected = async (event) => {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageToBase64(file, 420, 0.78);
+        if (compressed.length > 750000) {
+          alert("La foto quedó un poco pesada. Probá con otra imagen.");
+          return;
+        }
+        loliProfilePhotoDataUrl = compressed;
+        try { localStorage.setItem(PROFILE_PHOTO_STORAGE_KEY, loliProfilePhotoDataUrl); } catch (_) {}
+        renderLoliAvatars();
+
+        if (auth.currentUser) {
+          setCloudStatus("syncing", "Guardando foto...");
+          await setDoc(doc(db, "app_settings", "loli_profile"), {
+            photoUrl: loliProfilePhotoDataUrl,
+            updatedBy: auth.currentUser.email,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          setCloudStatus("connected", "Nube OK");
+        }
+      } catch (err) {
+        setCloudStatus("error", "Sin permiso");
+        alert(
+          err?.code === "permission-denied"
+            ? "Firebase rechazó guardar la foto (permission-denied). Revisá las reglas de Firestore para 'app_settings/loli_profile'."
+            : "No se pudo cargar la foto de perfil: " + (err?.message || err)
+        );
+      }
+    };
+
+    function loadPassportHolder() {
+      try {
+        const raw = localStorage.getItem(HOLDER_STORAGE_KEY);
+        if (!raw) return { ...DEFAULT_HOLDER };
+        return { ...DEFAULT_HOLDER, ...JSON.parse(raw) };
+      } catch (_) {
+        return { ...DEFAULT_HOLDER };
+      }
+    }
+
+    function savePassportHolder(holderObj) {
+      try {
+        localStorage.setItem(HOLDER_STORAGE_KEY, JSON.stringify(holderObj));
+      } catch (_) {}
+    }
+
+    function loadCountryNotes() {
+      try {
+        const raw = localStorage.getItem(COUNTRY_NOTES_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveCountryNotes(notesObj) {
+      try {
+        localStorage.setItem(COUNTRY_NOTES_STORAGE_KEY, JSON.stringify(notesObj));
+      } catch (_) {}
+    }
+
+    let passportHolder = loadPassportHolder();
+    let passportCountryNotes = loadCountryNotes();
+    let passportEditingHolder = false;
+
+    function getLoliBirthDateObj() {
+      const raw = (passportHolder && passportHolder.birthDate) || DEFAULT_HOLDER.birthDate;
+      const parts = String(raw).split("-").map(Number);
+      if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+      return new Date(2025, 2, 19);
+    }
+
+    function formatLongBirthDate(d) {
+      if (!(d instanceof Date) || isNaN(d.getTime())) return "19 de Marzo de 2025";
+      const str = d.toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric" });
+      return str.replace(/ ([a-záéíóúñ])/i, ch => ch.toUpperCase());
+    }
+
+    function syncBirthDateBanner() {
+      const birthObj = getLoliBirthDateObj();
+      const ageEl = document.getElementById("loli-current-age");
+      const bannerEl = document.getElementById("loli-birthdate-banner");
+      if (ageEl) ageEl.textContent = calculateAge(birthObj, new Date());
+      if (bannerEl) bannerEl.textContent = `🗓️ Nació el ${formatLongBirthDate(birthObj)}`;
+    }
+
+    const LOCAL_ALIAS_KEY = "loli_user_email_map_v1";
+    const EARTH_CIRCUMFERENCE_MILES = 24901;
+
+    function calculateWorldLaps(miles) {
+      const safeMiles = Number(miles) || 0;
+      return (safeMiles / EARTH_CIRCUMFERENCE_MILES).toFixed(2);
+    }
+
+    const AIRPORTS = {
+      "EZE": { city: "Buenos Aires (Ezeiza)", country: "Argentina", lat: -34.8222, lng: -58.5358 },
+      "AEP": { city: "Buenos Aires (Aeroparque)", country: "Argentina", lat: -34.5592, lng: -58.4156 },
+      "COR": { city: "Córdoba", country: "Argentina", lat: -31.3236, lng: -64.2080 },
+      "MDZ": { city: "Mendoza", country: "Argentina", lat: -32.8317, lng: -68.7929 },
+      "BRC": { city: "Bariloche", country: "Argentina", lat: -41.1512, lng: -71.1575 },
+      "IGR": { city: "Puerto Iguazú", country: "Argentina", lat: -25.7373, lng: -54.4734 },
+      "USH": { city: "Ushuaia", country: "Argentina", lat: -54.8433, lng: -68.2958 },
+      "FTE": { city: "El Calafate", country: "Argentina", lat: -50.2803, lng: -72.0531 },
+      "SLA": { city: "Salta", country: "Argentina", lat: -24.8560, lng: -65.4862 },
+      "ROS": { city: "Rosario", country: "Argentina", lat: -32.9036, lng: -60.7850 },
+      "MDQ": { city: "Mar del Plata", country: "Argentina", lat: -37.9342, lng: -57.5733 },
+      "NQN": { city: "Neuquén", country: "Argentina", lat: -38.9490, lng: -68.1557 },
+      "SCL": { city: "Santiago de Chile", country: "Chile", lat: -33.3930, lng: -70.7858 },
+      "PUQ": { city: "Punta Arenas", country: "Chile", lat: -53.0026, lng: -70.8546 },
+      "IPC": { city: "Isla de Pascua", country: "Chile", lat: -27.1648, lng: -109.4219 },
+      "GRU": { city: "São Paulo", country: "Brasil", lat: -23.4356, lng: -46.4731 },
+      "GIG": { city: "Río de Janeiro", country: "Brasil", lat: -22.8090, lng: -43.2506 },
+      "FLN": { city: "Florianópolis", country: "Brasil", lat: -27.6703, lng: -48.5525 },
+      "MVD": { city: "Montevideo", country: "Uruguay", lat: -34.8384, lng: -56.0308 },
+      "PDP": { city: "Punta del Este", country: "Uruguay", lat: -34.8551, lng: -55.0943 },
+      "LIM": { city: "Lima", country: "Perú", lat: -12.0219, lng: -77.1143 },
+      "CUZ": { city: "Cusco", country: "Perú", lat: -13.5357, lng: -71.9388 },
+      "BOG": { city: "Bogotá", country: "Colombia", lat: 4.7016, lng: -74.1469 },
+      "CTG": { city: "Cartagena", country: "Colombia", lat: 10.4424, lng: -75.5130 },
+      "ADZ": { city: "San Andrés", country: "Colombia", lat: 12.5836, lng: -81.7112 },
+      "PUJ": { city: "Punta Cana", country: "República Dominicana", lat: 18.5674, lng: -68.3634 },
+      "SDQ": { city: "Santo Domingo", country: "República Dominicana", lat: 18.4297, lng: -69.6689 },
+      "AUA": { city: "Oranjestad (Aruba)", country: "Aruba", lat: 12.5014, lng: -70.0152 },
+      "CUR": { city: "Willemstad (Curazao)", country: "Curazao", lat: 12.1889, lng: -68.9598 },
+      "CUN": { city: "Cancún", country: "México", lat: 21.0365, lng: -86.8771 },
+      "MEX": { city: "Ciudad de México", country: "México", lat: 19.4363, lng: -99.0721 },
+      "PTY": { city: "Ciudad de Panamá", country: "Panamá", lat: 9.0714, lng: -79.3835 },
+      "MIA": { city: "Miami", country: "Estados Unidos", lat: 25.7959, lng: -80.2870 },
+      "MCO": { city: "Orlando", country: "Estados Unidos", lat: 28.4312, lng: -81.3081 },
+      "JFK": { city: "Nueva York", country: "Estados Unidos", lat: 40.6413, lng: -73.7781 },
+      "LAX": { city: "Los Ángeles", country: "Estados Unidos", lat: 33.9416, lng: -118.4085 },
+      "MAD": { city: "Madrid", country: "España", lat: 40.4983, lng: -3.5676 },
+      "BCN": { city: "Barcelona", country: "España", lat: 41.2974, lng: 2.0833 },
+      "FCO": { city: "Roma", country: "Italia", lat: 41.8003, lng: 12.2389 },
+      "MXP": { city: "Milán", country: "Italia", lat: 45.6306, lng: 8.7281 },
+      "CDG": { city: "París", country: "Francia", lat: 49.0097, lng: 2.5479 },
+      "LHR": { city: "Londres", country: "Reino Unido", lat: 51.4700, lng: -0.4543 },
+      "AMS": { city: "Ámsterdam", country: "Países Bajos", lat: 52.3105, lng: 4.7683 },
+      "FRA": { city: "Fráncfort", country: "Alemania", lat: 50.0379, lng: 8.5622 },
+      "LIS": { city: "Lisboa", country: "Portugal", lat: 38.7742, lng: -9.1342 }
+    };
+
+    let trips = [];
+    let map = null;
+    let mapLayers = [];
+    let currentEditingPhotos = [];
+    let pendingPhotoItems = [];
+    let unsubscribeTrips = null;
+    let activeMainTab = 'bitacora';
+
+    window.switchMainTab = (tabName) => {
+      activeMainTab = tabName === 'stats' ? 'stats' : 'bitacora';
+      const bitacoraView = document.getElementById('view-bitacora');
+      const statsView = document.getElementById('view-stats');
+      const btnBitacora = document.getElementById('tab-btn-bitacora');
+      const btnStats = document.getElementById('tab-btn-stats');
+
+      const isStats = activeMainTab === 'stats';
+      if (bitacoraView) bitacoraView.classList.toggle('hidden', isStats);
+      if (statsView) statsView.classList.toggle('hidden', !isStats);
+
+      if (btnBitacora) {
+        btnBitacora.className = !isStats
+          ? "px-4 py-2 rounded-xl bg-peach text-white font-extrabold text-xs sm:text-sm shadow-xs transition flex items-center gap-2"
+          : "px-4 py-2 rounded-xl bg-white hover:bg-orange-50 text-gray-600 border border-orange-200/80 font-extrabold text-xs sm:text-sm transition flex items-center gap-2";
+      }
+      if (btnStats) {
+        btnStats.className = isStats
+          ? "px-4 py-2 rounded-xl bg-peach text-white font-extrabold text-xs sm:text-sm shadow-xs transition flex items-center gap-2"
+          : "px-4 py-2 rounded-xl bg-white hover:bg-orange-50 text-gray-600 border border-orange-200/80 font-extrabold text-xs sm:text-sm transition flex items-center gap-2";
+      }
+
+      if (!isStats && map) {
+        setTimeout(() => map.invalidateSize(), 80);
+      } else if (isStats) {
+        renderStatisticsTab();
+      }
+      lucide.createIcons();
+    };
+
+    function escapeHtmlText(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function calculateAgeInMonths(birthDate, targetDate) {
+      if (!(targetDate instanceof Date) || isNaN(targetDate.getTime())) return 0;
+      if (targetDate <= birthDate) return 0;
+      let months = (targetDate.getFullYear() - birthDate.getFullYear()) * 12 + (targetDate.getMonth() - birthDate.getMonth());
+      if (targetDate.getDate() < birthDate.getDate()) {
+        months -= 1;
+      }
+      return Math.max(0, months);
+    }
+
+    function renderBreakdownCard({ title, subtitle, icon, badgeText, barColorClass, items, emptyMessage }) {
+      const safeItems = Array.isArray(items) ? items : [];
+      const bodyHtml = safeItems.length === 0
+        ? `<p class="text-xs text-gray-500 italic py-4 text-center">${escapeHtmlText(emptyMessage || 'Sin datos registrados todavía.')}</p>`
+        : `
+          <div class="space-y-3">
+            ${safeItems.map(item => {
+              const pct = Math.max(0, Math.min(100, Number(item.percent) || 0));
+              return `
+                <div class="bg-white/90 rounded-xl p-3 border border-orange-200/60 space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 text-xs">
+                    <span class="font-extrabold text-gray-800 truncate">${escapeHtmlText(item.label)}</span>
+                    <span class="font-extrabold text-gray-700 whitespace-nowrap">${escapeHtmlText(item.valueText)} <span class="text-gray-400 font-bold">(${pct.toFixed(0)}%)</span></span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-gray-200/80 overflow-hidden">
+                    <div class="h-full rounded-full ${barColorClass}" style="width: ${pct.toFixed(1)}%;"></div>
+                  </div>
+                  ${item.meta ? `<div class="text-[11px] font-semibold text-gray-500">${escapeHtmlText(item.meta)}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+      return `
+        <article class="card-soft p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-white text-peach flex items-center justify-center shadow-2xs shrink-0">
+                  <i data-lucide="${icon}" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-extrabold text-base text-gray-800">${escapeHtmlText(title)}</h3>
+                  <p class="text-[11px] font-semibold text-gray-500">${escapeHtmlText(subtitle)}</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-white text-gray-700 shrink-0">${escapeHtmlText(badgeText)}</span>
+            </div>
+            ${bodyHtml}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderStatisticsTab() {
+      const grid = document.getElementById('stats-breakdown-grid');
+      if (!grid) return;
+
+      const totalFlights = trips.length;
+      const totalMiles = trips.reduce((s, t) => s + (t.miles || 0), 0);
+      const summaryFlightsEl = document.getElementById('stats-summary-flights');
+      const summaryLapsEl = document.getElementById('stats-summary-laps');
+      const summaryTopRouteEl = document.getElementById('stats-summary-top-route');
+      if (summaryFlightsEl) summaryFlightsEl.textContent = totalFlights;
+      if (summaryLapsEl) summaryLapsEl.textContent = calculateWorldLaps(totalMiles);
+
+      if (totalFlights === 0) {
+        if (summaryTopRouteEl) summaryTopRouteEl.textContent = '—';
+        grid.innerHTML = `
+          <div class="lg:col-span-2 card-soft p-10 text-center space-y-2">
+            <div class="text-4xl">📊✈️</div>
+            <h3 class="font-extrabold text-lg text-gray-800">Todavía no hay vuelos para analizar</h3>
+            <p class="text-sm text-gray-600">Cuando cargues viajes en "Nuevo Viaje", acá verás los desgloses por ruta más volada, avión, aerolínea, país y más.</p>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const routeMap = new Map();
+      trips.forEach(t => {
+        const oCode = (t.originIata || '').trim().toUpperCase();
+        const dCode = (t.destIata || '').trim().toUpperCase();
+        const oCity = (t.originCity || '').trim();
+        const dCity = (t.destCity || '').trim();
+        const leftLabel = oCode || oCity || 'ORIGEN';
+        const rightLabel = dCode || dCity || 'DESTINO';
+        const pairKey = [leftLabel, rightLabel].sort((a, b) => a.localeCompare(b)).join('::');
+
+        const cur = routeMap.get(pairKey) || {
+          key: pairKey,
+          codes: [leftLabel, rightLabel],
+          cities: new Set([oCity, dCity].filter(Boolean)),
+          count: 0,
+          miles: 0,
+          hours: 0
+        };
+        cur.count += 1;
+        cur.miles += (t.miles || 0);
+        cur.hours += (t.hours || 0);
+        if (oCity) cur.cities.add(oCity);
+        if (dCity) cur.cities.add(dCity);
+        routeMap.set(pairKey, cur);
+      });
+
+      const rankedRoutes = [...routeMap.values()].sort((a, b) => b.count - a.count || b.miles - a.miles);
+      const topRoute = rankedRoutes[0];
+      if (summaryTopRouteEl && topRoute) {
+        summaryTopRouteEl.textContent = `${topRoute.codes[0]} ↔ ${topRoute.codes[1]} (${topRoute.count})`;
+      }
+
+      const topRouteItems = rankedRoutes.map((r, idx) => ({
+        label: `${idx === 0 ? '🏆 ' : ''}${r.codes[0]} ↔ ${r.codes[1]}${[...r.cities].length ? ` (${[...r.cities].join(' ↔ ')})` : ''}`,
+        valueText: `${r.count} ${r.count === 1 ? 'vuelo' : 'vuelos'}`,
+        percent: (r.count / totalFlights) * 100,
+        meta: `${r.miles.toLocaleString('es-AR')} millas • ~${r.hours.toFixed(1)} hs en el aire`
+      }));
+
+      const aircraftMap = new Map();
+      trips.forEach(t => {
+        const key = (t.aircraft || '').trim() || 'Sin especificar';
+        const cur = aircraftMap.get(key) || { label: key, count: 0, miles: 0 };
+        cur.count += 1;
+        cur.miles += (t.miles || 0);
+        aircraftMap.set(key, cur);
+      });
+      const aircraftItems = [...aircraftMap.values()]
+        .sort((a, b) => b.count - a.count || b.miles - a.miles)
+        .map(x => ({
+          label: x.label,
+          valueText: `${x.count} ${x.count === 1 ? 'vuelo' : 'vuelos'}`,
+          percent: (x.count / totalFlights) * 100,
+          meta: `${x.miles.toLocaleString('es-AR')} millas acumuladas`
+        }));
+
+      const airlineMap = new Map();
+      trips.forEach(t => {
+        const key = (t.airline || '').trim() || 'Sin aerolínea';
+        const cur = airlineMap.get(key) || { label: key, count: 0, hours: 0 };
+        cur.count += 1;
+        cur.hours += (t.hours || 0);
+        airlineMap.set(key, cur);
+      });
+      const airlineItems = [...airlineMap.values()]
+        .sort((a, b) => b.count - a.count || b.hours - a.hours)
+        .map(x => ({
+          label: x.label,
+          valueText: `${x.count} ${x.count === 1 ? 'vuelo' : 'vuelos'}`,
+          percent: (x.count / totalFlights) * 100,
+          meta: `~${x.hours.toFixed(1)} hs en el aire`
+        }));
+
+      const countryMap = new Map();
+      trips.forEach(t => {
+        const oC = (t.originCountry || '').trim();
+        const dC = (t.destCountry || '').trim();
+        const oCity = (t.originCity || '').trim();
+        const dCity = (t.destCity || '').trim();
+        new Set([oC, dC].filter(Boolean)).forEach(c => {
+          const cur = countryMap.get(c) || { label: c, flights: 0, arrivals: 0, miles: 0, cities: new Set() };
+          cur.flights += 1;
+          if (dC === c) cur.arrivals += 1;
+          cur.miles += (t.miles || 0);
+          if (oC === c && oCity) cur.cities.add(oCity);
+          if (dC === c && dCity) cur.cities.add(dCity);
+          countryMap.set(c, cur);
+        });
+      });
+      const countryItems = [...countryMap.values()]
+        .sort((a, b) => b.flights - a.flights || b.arrivals - a.arrivals)
+        .map(x => ({
+          label: x.label,
+          valueText: `${x.flights} ${x.flights === 1 ? 'vuelo' : 'vuelos'}`,
+          percent: (x.flights / totalFlights) * 100,
+          meta: `${x.arrivals} ${x.arrivals === 1 ? 'llegada' : 'llegadas'} • ${x.cities.size} ${x.cities.size === 1 ? 'ciudad' : 'ciudades'} • ${x.miles.toLocaleString('es-AR')} mi`
+        }));
+
+      const yearMap = new Map();
+      trips.forEach(t => {
+        const y = (t.date || '').split('-')[0] || 'Sin fecha';
+        const cur = yearMap.get(y) || { label: y, count: 0, miles: 0 };
+        cur.count += 1;
+        cur.miles += (t.miles || 0);
+        yearMap.set(y, cur);
+      });
+      const yearItems = [...yearMap.values()]
+        .sort((a, b) => b.label.localeCompare(a.label))
+        .map(x => ({
+          label: `Año ${x.label}`,
+          valueText: `${x.count} ${x.count === 1 ? 'vuelo' : 'vuelos'}`,
+          percent: (x.count / totalFlights) * 100,
+          meta: `${x.miles.toLocaleString('es-AR')} millas voladas`
+        }));
+
+      let domesticCount = 0, intlCount = 0;
+      const connMap = new Map();
+      trips.forEach(t => {
+        const conn = (t.connectionType || 'Directo').trim();
+        connMap.set(conn, (connMap.get(conn) || 0) + 1);
+        const oC = (t.originCountry || '').trim().toLowerCase();
+        const dC = (t.destCountry || '').trim().toLowerCase();
+        if (oC && dC) {
+          if (oC === dC) domesticCount += 1;
+          else intlCount += 1;
+        }
+      });
+      const extraRouteItems = [
+        ...[...connMap.entries()].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({
+          label: `Tramo: ${label}`,
+          valueText: `${count} ${count === 1 ? 'vuelo' : 'vuelos'}`,
+          percent: (count / totalFlights) * 100,
+          meta: 'Modalidad de vuelo'
+        })),
+        { label: 'Vuelos internacionales', valueText: `${intlCount} ${intlCount === 1 ? 'vuelo' : 'vuelos'}`, percent: (intlCount / totalFlights) * 100, meta: 'Cruzan fronteras' },
+        { label: 'Vuelos domésticos', valueText: `${domesticCount} ${domesticCount === 1 ? 'vuelo' : 'vuelos'}`, percent: (domesticCount / totalFlights) * 100, meta: 'Mismo país de origen y destino' }
+      ];
+
+      let paxLoliCount = 0, paxMamaCount = 0, paxPapaCount = 0, paxOthersCount = 0;
+      const milestoneMap = new Map();
+      trips.forEach(t => {
+        const hasLegacy = t.paxLoli === undefined && t.paxMama === undefined && t.paxPapa === undefined;
+        if (hasLegacy ? true : !!t.paxLoli) paxLoliCount += 1;
+        if (hasLegacy ? true : !!t.paxMama) paxMamaCount += 1;
+        if (hasLegacy ? true : !!t.paxPapa) paxPapaCount += 1;
+        if (hasLegacy ? !!(t.accompanied || t.companions) : !!t.paxOthers) paxOthersCount += 1;
+        const { manual, auto } = getCombinedTripMilestones(t);
+        [...manual, ...auto].forEach(tag => {
+          const clean = (tag || '').trim();
+          if (clean) milestoneMap.set(clean, (milestoneMap.get(clean) || 0) + 1);
+        });
+      });
+
+      const paxItems = [
+        { label: '👶🏻 Loli', count: paxLoliCount },
+        { label: '👩🏻 Mamá', count: paxMamaCount },
+        { label: '👨🏻 Papá', count: paxPapaCount },
+        { label: '➕ Otros pasajeros', count: paxOthersCount }
+      ].map(p => ({
+        label: p.label,
+        valueText: `${p.count} ${p.count === 1 ? 'vuelo' : 'vuelos'}`,
+        percent: (p.count / totalFlights) * 100,
+        meta: 'Participación en vuelos'
+      }));
+
+      const milestoneItems = [...milestoneMap.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([label, count]) => ({
+          label: `⭐ ${label}`,
+          valueText: `${count} ${count === 1 ? 'vez' : 'veces'}`,
+          percent: (count / totalFlights) * 100,
+          meta: 'Hito de bitácora'
+        }));
+
+      grid.innerHTML = [
+        renderBreakdownCard({ title: 'Ruta más volada', subtitle: 'Par origen-destino normalizado', icon: 'navigation', badgeText: topRoute ? `${topRoute.codes[0]} ↔ ${topRoute.codes[1]}` : '0 rutas', barColorClass: 'bg-emerald-600', items: topRouteItems }),
+        renderBreakdownCard({ title: 'Vuelos por tipo de avión', subtitle: 'Aeronaves registradas en cada vuelo', icon: 'plane', badgeText: `${aircraftItems.length} ${aircraftItems.length === 1 ? 'tipo' : 'tipos'}`, barColorClass: 'bg-peach', items: aircraftItems }),
+        renderBreakdownCard({ title: 'Vuelos por aerolínea', subtitle: 'Compañías aéreas con las que volaron', icon: 'building-2', badgeText: `${airlineItems.length} ${airlineItems.length === 1 ? 'aerolínea' : 'aerolíneas'}`, barColorClass: 'bg-sky-500', items: airlineItems }),
+        renderBreakdownCard({ title: 'Vuelos por país', subtitle: 'Presencia en salidas y llegadas por país', icon: 'globe', badgeText: `${countryItems.length} ${countryItems.length === 1 ? 'país' : 'países'}`, barColorClass: 'bg-emerald-500', items: countryItems }),
+        renderBreakdownCard({ title: 'Vuelos por año', subtitle: 'Evolución anual de viajes', icon: 'calendar', badgeText: `${yearItems.length} ${yearItems.length === 1 ? 'año' : 'años'}`, barColorClass: 'bg-amber-500', items: yearItems }),
+        renderBreakdownCard({ title: 'Tramos, escalas y alcance', subtitle: 'Directo, escala o conexión', icon: 'route', badgeText: `${totalFlights} tramos`, barColorClass: 'bg-indigo-500', items: extraRouteItems }),
+        renderBreakdownCard({ title: 'Pasajeros e hitos', subtitle: 'Pasajeros e hitos manuales + automáticos', icon: 'users', badgeText: `${milestoneItems.length} hitos`, barColorClass: 'bg-rose-400', items: [...paxItems, ...milestoneItems] })
+      ].join('');
+
+      lucide.createIcons();
+    }
+
+    const datalist = document.getElementById('cities-datalist');
+    Object.values(AIRPORTS).forEach(ap => {
+      const opt = document.createElement('option');
+      opt.value = ap.city;
+      datalist.appendChild(opt);
+    });
+
+    function setCloudStatus(state, customText = null) {
+      const box = document.getElementById('cloud-status');
+      const dot = document.getElementById('cloud-status-dot');
+      const text = document.getElementById('cloud-status-text');
+      if (!box || !dot || !text) return;
+
+      box.className = "px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-2 border transition";
+      dot.className = "w-2.5 h-2.5 rounded-full";
+
+      if (state === 'connected') {
+        box.classList.add('bg-mintLight', 'text-green-700', 'border-green-200');
+        dot.classList.add('bg-green-500');
+        text.textContent = customText || "Nube OK";
+      } else if (state === 'syncing') {
+        box.classList.add('bg-skyLight', 'text-sky-700', 'border-sky-200');
+        dot.classList.add('bg-sky-500', 'animate-pulse');
+        text.textContent = customText || "Sincronizando...";
+      } else if (state === 'offline') {
+        box.classList.add('bg-amber-50', 'text-amber-700', 'border-amber-200');
+        dot.classList.add('bg-amber-500');
+        text.textContent = customText || "Sin conexión";
+      } else {
+        box.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+        dot.classList.add('bg-red-500');
+        text.textContent = customText || "Error nube";
+      }
+    }
+
+    window.addEventListener('online', async () => {
+      setCloudStatus('syncing', 'Reconectando...');
+      try { await enableNetwork(db); } catch (_) {}
+    });
+
+    window.addEventListener('offline', async () => {
+      setCloudStatus('offline', 'Sin internet');
+      try { await disableNetwork(db); } catch (_) {}
+    });
+
+    function getLocalAliasMap() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_ALIAS_KEY) || "{}");
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveLocalAlias(username, email) {
+      if (!isAllowedEmail(email)) return;
+      const mapObj = getLocalAliasMap();
+      mapObj[username.toLowerCase().trim()] = email.toLowerCase().trim();
+      localStorage.setItem(LOCAL_ALIAS_KEY, JSON.stringify(mapObj));
+    }
+
+    async function resolveEmailFromIdentifier(identifier) {
+      const clean = identifier.trim();
+      if (!clean) return "";
+      if (clean.includes("@")) {
+        const lower = clean.toLowerCase();
+        return isAllowedEmail(lower) ? lower : "";
+      }
+
+      const key = clean.toLowerCase();
+      try {
+        const snap = await getDoc(doc(db, "user_aliases", key));
+        if (snap.exists() && snap.data().email && isAllowedEmail(snap.data().email)) {
+          const email = snap.data().email.toLowerCase().trim();
+          saveLocalAlias(key, email);
+          return email;
+        }
+      } catch (_) {}
+
+      const localMap = getLocalAliasMap();
+      if (localMap[key] && isAllowedEmail(localMap[key])) return localMap[key];
+
+      return "";
+    }
+
+    function showLoginFeedback(message, type = "error") {
+      const el = document.getElementById('login-feedback');
+      el.textContent = message;
+      el.className = "text-xs font-semibold text-center rounded-xl p-2.5";
+      if (type === "success") el.classList.add("bg-mintLight", "text-green-800");
+      else if (type === "info") el.classList.add("bg-skyLight", "text-sky-800");
+      else el.classList.add("bg-red-50", "text-red-600");
+      el.classList.remove("hidden");
+    }
+
+    window.openAliasModal = () => {
+      document.getElementById('alias-form').reset();
+      document.getElementById('alias-create-auth').checked = true;
+      document.getElementById('alias-feedback').classList.add('hidden');
+      if (auth.currentUser?.email && isAllowedEmail(auth.currentUser.email)) {
+        document.getElementById('alias-email').value = auth.currentUser.email;
+      }
+      document.getElementById('alias-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.closeAliasModal = () => document.getElementById('alias-modal').classList.add('hidden');
+
+    document.getElementById('alias-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('alias-username').value.trim().toLowerCase();
+      const email = document.getElementById('alias-email').value.trim().toLowerCase();
+      const password = document.getElementById('alias-password').value;
+      const createAuth = document.getElementById('alias-create-auth').checked;
+      const btn = document.getElementById('alias-submit-btn');
+      const fb = document.getElementById('alias-feedback');
+
+      fb.classList.add('hidden');
+
+      if (!isAllowedEmail(email)) {
+        fb.textContent = "⛔ Acceso denegado: ese correo no está habilitado.";
+        fb.className = "text-xs font-semibold text-center rounded-xl p-2 bg-red-50 text-red-600";
+        fb.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Vinculando...";
+
+      try {
+        if (createAuth) {
+          try {
+            await createUserWithEmailAndPassword(auth, email, password);
+          } catch (authErr) {
+            if (authErr.code === 'auth/email-already-in-use') {
+              await signInWithEmailAndPassword(auth, email, password);
+            } else {
+              throw authErr;
+            }
+          }
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+
+        saveLocalAlias(username, email);
+        try {
+          await setDoc(doc(db, "user_aliases", username), {
+            username,
+            email,
+            updatedAt: new Date().toISOString()
+          });
+        } catch (_) {}
+
+        fb.textContent = `✅ Usuario "${username}" vinculado correctamente.`;
+        fb.className = "text-xs font-semibold text-center rounded-xl p-2 bg-mintLight text-green-800";
+        fb.classList.remove('hidden');
+        setTimeout(() => closeAliasModal(), 900);
+      } catch (err) {
+        fb.textContent = "⚠️ No se pudo vincular: " + err.message;
+        fb.className = "text-xs font-semibold text-center rounded-xl p-2 bg-red-50 text-red-600";
+        fb.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar y Vincular";
+      }
+    });
+
+    window.handleForgotPassword = async () => {
+      const identifierInput = document.getElementById('login-identifier').value.trim();
+      let emailToReset = await resolveEmailFromIdentifier(identifierInput);
+
+      if (!emailToReset) {
+        const manualEmail = prompt("Ingresá un correo autorizado para enviarte el enlace de recuperación:");
+        if (!manualEmail) return;
+        const cleanManual = manualEmail.trim().toLowerCase();
+        if (!isAllowedEmail(cleanManual)) {
+          showLoginFeedback("⛔ Ese correo no está habilitado para ingresar.", "error");
+          return;
+        }
+        emailToReset = cleanManual;
+      }
+
+      try {
+        await sendPasswordResetEmail(auth, emailToReset);
+        showLoginFeedback("📩 Te enviamos el correo de recuperación. Revisá tu bandeja o spam.", "success");
+      } catch (err) {
+        showLoginFeedback("⚠️ No se pudo enviar el mail de recuperación: " + err.message, "error");
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        if (!isAllowedEmail(user.email)) {
+          await signOut(auth);
+          showLoginFeedback("⛔ Acceso denegado: tu cuenta no está autorizada.", "error");
+          return;
+        }
+        setCloudStatus('syncing', 'Conectando...');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-content').classList.remove('hidden');
+        initApp();
+      } else {
+        if (unsubscribeTrips) {
+          unsubscribeTrips();
+          unsubscribeTrips = null;
+        }
+        setCloudStatus('offline', 'Desconectado');
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('app-content').classList.add('hidden');
+      }
+      lucide.createIcons();
+    });
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const identifier = document.getElementById('login-identifier').value.trim();
+      const pass = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-btn');
+
+      document.getElementById('login-feedback').classList.add('hidden');
+
+      if (identifier.includes("@") && !isAllowedEmail(identifier)) {
+        showLoginFeedback("⛔ Ese correo no está autorizado para ingresar.", "error");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span>Verificando...</span>';
+
+      try {
+        const resolvedEmail = await resolveEmailFromIdentifier(identifier);
+        if (!resolvedEmail) {
+          showLoginFeedback('Usuario o correo no autorizado. Usá una cuenta habilitada o tocá "Crear / vincular usuario".', "error");
+          return;
+        }
+        await signInWithEmailAndPassword(auth, resolvedEmail, pass);
+      } catch (err) {
+        showLoginFeedback("Usuario/email o contraseña incorrectos. Verificá los datos.", "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Despegar</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+        lucide.createIcons();
+      }
+    });
+
+    window.logout = () => signOut(auth);
+
+    function initApp() {
+      syncBirthDateBanner();
+      renderLoliAvatars();
+      loadProfilePhotoFromCloud();
+      
+      if (!map) {
+        map = L.map('map', { worldCopyJump: true }).setView([10, -35], 2);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+      }
+
+      if (unsubscribeTrips) unsubscribeTrips();
+
+      const q = query(collection(db, "trips"), orderBy("date", "desc"));
+      unsubscribeTrips = onSnapshot(
+        q,
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          if (!navigator.onLine) setCloudStatus('offline', 'Sin internet');
+          else if (snapshot.metadata.hasPendingWrites) setCloudStatus('syncing', 'Guardando...');
+          else setCloudStatus('connected', 'Nube OK');
+
+          trips = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+          updateYearFilter();
+          updateDashboard();
+        },
+        (error) => {
+          console.error("Error Firestore:", error);
+          setCloudStatus('error', 'Error nube');
+        }
+      );
+    }
+
+    function formatPassengersDisplay(t) {
+      const list = [];
+      if (t.paxLoli) list.push("Loli");
+      if (t.paxMama) list.push("Mamá");
+      if (t.paxPapa) list.push("Papá");
+      if (t.paxOthers && t.paxOthersNames) list.push(t.paxOthersNames);
+      else if (t.paxOthers) list.push("Otros");
+
+      if (list.length === 0 && (t.accompanied || t.companions)) {
+        const legacy = ["Loli", "Mamá", "Papá"];
+        if (t.companions) legacy.push(t.companions);
+        return legacy.join(", ");
+      }
+      return list.join(", ");
+    }
+
+    window.toggleOthersPaxInput = () => {
+      const checked = document.getElementById('pax-others').checked;
+      document.getElementById('pax-others-wrapper').classList.toggle('hidden', !checked);
+    };
+
+    function calculateAge(birthDate, targetDate) {
+      if (targetDate < birthDate) return "En la panza de mamá 🤰🏻";
+      let years = targetDate.getFullYear() - birthDate.getFullYear();
+      let months = targetDate.getMonth() - birthDate.getMonth();
+      let days = targetDate.getDate() - birthDate.getDate();
+
+      if (days < 0) {
+        months--;
+        const prevMonth = new Date(targetDate.getFullYear(), targetDate.getMonth(), 0);
+        days += prevMonth.getDate();
+      }
+      if (months < 0) {
+        years--;
+        months += 12;
+      }
+
+      const parts = [];
+      if (years > 0) parts.push(`${years} ${years === 1 ? 'año' : 'años'}`);
+      if (months > 0) parts.push(`${months} ${months === 1 ? 'mes' : 'meses'}`);
+      if (years === 0 && days > 0) parts.push(`${days} ${days === 1 ? 'día' : 'días'}`);
+      return parts.length > 0 ? parts.join(' y ') : "¡Recién nacida!";
+    }
+
+    function calculateDistanceMiles(lat1, lon1, lat2, lon2) {
+      if (!lat1 || !lon1 || !lat2 || !lon2) return 0;
+      const R = 3958.8;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon/2) * Math.sin(dLon/2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+      return Math.round(R * c);
+    }
+
+    function estimateFlightHours(miles) {
+      if (!miles || miles <= 0) return 0;
+      return Number(((miles / 510) + 0.45).toFixed(1));
+    }
+
+    async function compressImageToBase64(file, maxDimension = 900, quality = 0.68) {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        throw new Error("El archivo seleccionado no es una imagen válida.");
+      }
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+        reader.readAsDataURL(file);
+      });
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            let { width, height } = img;
+            if (width > maxDimension || height > maxDimension) {
+              if (width >= height) {
+                height = Math.round((height * maxDimension) / width);
+                width = maxDimension;
+              } else {
+                width = Math.round((width * maxDimension) / height);
+                height = maxDimension;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = () => reject(new Error("No se pudo procesar la imagen."));
+        img.src = dataUrl;
+      });
+    }
+
+    function getBrowserCoordinates() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error("Tu navegador o dispositivo no soporta geolocalización."));
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({ lat: Number(pos.coords.latitude.toFixed(6)), lng: Number(pos.coords.longitude.toFixed(6)) }),
+          (err) => {
+            if (err.code === 1) reject(new Error("Permiso de ubicación denegado. Habilitalo en el navegador."));
+            else reject(new Error("No se pudo obtener la ubicación actual."));
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+        );
+      });
+    }
+
+    window.captureLiveLocationInModal = async () => {
+      const btn = document.getElementById('geo-btn');
+      const statusEl = document.getElementById('live-geo-status');
+      btn.disabled = true;
+      statusEl.textContent = "📡 Buscando señal GPS...";
+      try {
+        const coords = await getBrowserCoordinates();
+        const now = new Date().toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        document.getElementById('live-lat').value = coords.lat;
+        document.getElementById('live-lng').value = coords.lng;
+        document.getElementById('live-timestamp').value = now;
+        statusEl.innerHTML = `<span class="text-emerald-700">✅ Ubicación capturada (${coords.lat}, ${coords.lng}) • ${now}</span>`;
+        document.getElementById('live-geo-label-box').classList.remove('hidden');
+      } catch (err) {
+        statusEl.innerHTML = `<span class="text-red-500">⚠️ ${err.message}</span>`;
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.clearLiveLocationInModal = () => {
+      document.getElementById('live-lat').value = '';
+      document.getElementById('live-lng').value = '';
+      document.getElementById('live-timestamp').value = '';
+      document.getElementById('live-label').value = '';
+      document.getElementById('live-geo-label-box').classList.add('hidden');
+      document.getElementById('live-geo-status').textContent = "Opcional: guardá el punto exacto donde están ahora mismo.";
+    };
+
+    window.checkInLiveOnTrip = async (id) => {
+      const t = trips.find(x => x.id === id);
+      if (!t) return;
+      try {
+        const coords = await getBrowserCoordinates();
+        const label = prompt("¿Dónde están ahora? (Ej: Playa, Aeropuerto, Hotel...)", t.liveLabel || t.destCity);
+        if (label === null) return;
+        const now = new Date().toLocaleString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        await updateDoc(doc(db, "trips", id), {
+          liveLat: coords.lat,
+          liveLng: coords.lng,
+          liveLabel: label.trim() || "En vivo",
+          liveTimestamp: now,
+          updatedAt: new Date().toISOString()
+        });
+        confetti({ particleCount: 40, spread: 50, origin: { y: 0.8 } });
+      } catch (err) {
+        alert(err.message);
+      }
+    };
+
+    function openWhatsAppWithText(text) {
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    window.shareAppOnWhatsApp = () => {
+      const currentAge = calculateAge(getLoliBirthDateObj(), new Date());
+      const totalMiles = trips.reduce((sum, t) => sum + (t.miles || 0), 0);
+      const totalHours = trips.reduce((sum, t) => sum + (t.hours || 0), 0);
+      const worldLaps = calculateWorldLaps(totalMiles);
+      const countries = new Set();
+      trips.forEach(t => {
+        if (t.originCountry) countries.add(t.originCountry);
+        if (t.destCountry) countries.add(t.destCountry);
+      });
+      const msg = [
+        `✈️ *Loli por el mundo* 🌍`,
+        `Hoy Loli tiene *${currentAge}* y ya lleva:`,
+        `• *${countries.size}* ${countries.size === 1 ? 'país visitado' : 'países visitados'}`,
+        `• *${trips.length}* ${trips.length === 1 ? 'vuelo' : 'vuelos'} realizados`,
+        `• *${totalMiles.toLocaleString('es-AR')}* millas recorridas (${worldLaps} vueltas al mundo • ~${totalHours.toFixed(1)} hs en el aire)`,
+        ``,
+        `Mirá su bitácora completa acá: ${window.location.origin}`
+      ].join('\n');
+      openWhatsAppWithText(msg);
+    };
+
+    window.shareTripOnWhatsApp = (id) => {
+      const t = trips.find(x => x.id === id);
+      if (!t) return;
+      const [y, m, d] = t.date.split('-').map(Number);
+      const tripDateObj = new Date(y, m - 1, d);
+      const loliAge = calculateAge(getLoliBirthDateObj(), tripDateObj);
+      const formattedDate = tripDateObj.toLocaleDateString('es-AR', { day: '2-digit', month: 'long', year: 'numeric' });
+      const paxText = formatPassengersDisplay(t);
+      const lines = [
+        `✈️ *Nuevo recuerdo de Loli por el mundo!*`,
+        `📍 *${t.originCity} (${t.originIata}) ➡️ ${t.destCity} (${t.destIata})*`,
+        `📅 Fecha: ${formattedDate}`,
+        `👶🏻 Edad de Loli: *${loliAge}*`,
+        `🛫 Aerolínea: ${t.airline}${t.flightNumber ? ` • Vuelo ${t.flightNumber}` : ''}${t.aircraft ? ` (${t.aircraft})` : ''}`,
+        `🌍 Distancia: ${t.miles || 0} millas (~${t.hours || 0} hs)`
+      ];
+      if (paxText) lines.push(`🧳 Pasajeros: ${paxText}`);
+      if (t.liveLat && t.liveLng) lines.push(`📌 Ubicación en vivo (${t.liveLabel || 'Acá estamos'}): https://maps.google.com/?q=${t.liveLat},${t.liveLng}`);
+      if (t.milestones) lines.push(`⭐ *Anécdotas e hitos:* ${t.milestones}`);
+      if (t.notes) lines.push(`📝 Notas: ${t.notes}`);
+      if (t.photos && t.photos.length > 0 && String(t.photos[0]).startsWith('http')) lines.push(`📸 Fotito del viaje: ${t.photos[0]}`);
+      openWhatsAppWithText(lines.join('\n'));
+    };
+
+    window.handleIataInput = (type) => {
+      const iata = document.getElementById(`${type}-iata`).value.toUpperCase().trim();
+      if (AIRPORTS[iata]) {
+        document.getElementById(`${type}-city`).value = AIRPORTS[iata].city;
+        document.getElementById(`${type}-country`).value = AIRPORTS[iata].country;
+      }
+      checkCustomCoordsNeeded();
+    };
+
+    window.handleCityInput = (type) => {
+      const normText = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+      const cityInput = normText(document.getElementById(`${type}-city`).value);
+      if (!cityInput) return;
+      const foundEntry = Object.entries(AIRPORTS).find(([code, data]) => {
+        const cNorm = normText(data.city);
+        return cNorm === cityInput || cNorm.startsWith(cityInput) || cNorm.includes(cityInput);
+      });
+      if (foundEntry && cityInput.length >= 3) {
+        document.getElementById(`${type}-iata`).value = foundEntry[0];
+        document.getElementById(`${type}-country`).value = foundEntry[1].country;
+      }
+      checkCustomCoordsNeeded();
+    };
+
+    function checkCustomCoordsNeeded() {
+      const oIata = document.getElementById('origin-iata').value.toUpperCase().trim();
+      const dIata = document.getElementById('dest-iata').value.toUpperCase().trim();
+      const box = document.getElementById('custom-coords-box');
+      if ((oIata.length === 3 && !AIRPORTS[oIata]) || (dIata.length === 3 && !AIRPORTS[dIata])) box.classList.remove('hidden');
+      else box.classList.add('hidden');
+    }
+
+    window.updatePreviewAge = () => {
+      const dateVal = document.getElementById('trip-date').value;
+      if (!dateVal) return;
+      const [y, m, d] = dateVal.split('-').map(Number);
+      document.getElementById('preview-loli-age').textContent = calculateAge(getLoliBirthDateObj(), new Date(y, m - 1, d));
+    };
+
+    function updateDashboard() {
+      syncBirthDateBanner();
+      const oneYearAgo = new Date();
+      oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
+
+      let totalMiles = 0, yearMiles = 0;
+      let totalHours = 0, yearHours = 0;
+      const countryCitiesMap = {};
+
+      trips.forEach(t => {
+        const miles = t.miles || 0;
+        const hours = t.hours || 0;
+        totalMiles += miles;
+        totalHours += hours;
+
+        const [y, m, d] = t.date.split('-').map(Number);
+        const tDate = new Date(y, m - 1, d);
+        if (tDate >= oneYearAgo) {
+          yearMiles += miles;
+          yearHours += hours;
+        }
+
+        if (t.originCountry && t.originCity) {
+          if (!countryCitiesMap[t.originCountry]) countryCitiesMap[t.originCountry] = new Set();
+          countryCitiesMap[t.originCountry].add(t.originCity);
+        }
+        if (t.destCountry && t.destCity) {
+          if (!countryCitiesMap[t.destCountry]) countryCitiesMap[t.destCountry] = new Set();
+          countryCitiesMap[t.destCountry].add(t.destCity);
+        }
+      });
+
+      document.getElementById('stat-miles-total').textContent = totalMiles.toLocaleString('es-AR');
+      document.getElementById('stat-world-laps').textContent = calculateWorldLaps(totalMiles);
+      document.getElementById('stat-miles-year').textContent = yearMiles.toLocaleString('es-AR');
+      document.getElementById('stat-hours-total').textContent = totalHours.toFixed(1);
+      document.getElementById('stat-hours-year').textContent = yearHours.toFixed(1);
+
+      const countriesCount = Object.keys(countryCitiesMap).length;
+      const citiesCount = Object.values(countryCitiesMap).reduce((acc, set) => acc + set.size, 0);
+      document.getElementById('stat-countries-total').textContent = countriesCount;
+      document.getElementById('badge-countries-count').textContent = countriesCount;
+      document.getElementById('stat-cities-total').textContent = citiesCount;
+      document.getElementById('stat-trips-total').textContent = trips.length;
+
+      renderCountriesList(countryCitiesMap);
+      renderMapRoutes();
+      renderTrips();
+      if (activeMainTab === 'stats') renderStatisticsTab();
+      if (!document.getElementById('passport-modal').classList.contains('hidden')) renderPassportContent();
+    }
+
+    function renderCountriesList(countryCitiesMap) {
+      const container = document.getElementById('countries-list');
+      const countries = Object.keys(countryCitiesMap).sort();
+      if (countries.length === 0) {
+        container.innerHTML = `<p class="text-sm text-gray-400 text-center py-10">Aún no hay países cargados.</p>`;
+        return;
+      }
+      container.innerHTML = countries.map((country, idx) => {
+        const cities = Array.from(countryCitiesMap[country]).sort();
+        const countryTrips = trips.filter(t => t.originCountry === country || t.destCountry === country).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        const tripsSubmenuHtml = countryTrips.length > 0 ? `
+          <div class="mt-2 pt-2 border-t border-orange-100/80 space-y-1.5">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-peach flex items-center justify-between">
+              <span>Viajes (${countryTrips.length})</span>
+              <span>Tocá para ver</span>
+            </div>
+            <div class="space-y-1">
+              ${countryTrips.map(t => {
+                const parts = (t.date || '').split('-').map(Number);
+                const dateLabel = parts.length === 3 && parts[0]
+                  ? new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
+                  : (t.date || 'Sin fecha');
+                return `
+                  <button type="button" onclick="focusTripFromSidebar('${t.id}')"
+                    class="w-full text-left px-2.5 py-2 rounded-xl bg-orange-50/70 hover:bg-peachLight border border-orange-100/80 transition flex items-center justify-between gap-2 group">
+                    <div class="min-w-0">
+                      <div class="text-[11px] font-extrabold text-gray-800 group-hover:text-peach truncate">📅 ${dateLabel}</div>
+                      <div class="text-[11px] font-bold text-gray-500 truncate">${t.originIata || ''} ✈️ ${t.destIata || ''} • ${t.destCity || ''}${t.flightNumber ? ` (${t.flightNumber})` : ''}</div>
+                    </div>
+                    <span class="text-xs font-extrabold text-peach shrink-0">→</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        return `
+          <div class="rounded-xl border border-gray-100 bg-orange-50/30 overflow-hidden">
+            <button type="button" onclick="toggleCountryCities(${idx})" class="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-orange-50 transition">
+              <span class="font-bold text-sm text-gray-700">${country}</span>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-gray-400">${countryTrips.length} ${countryTrips.length === 1 ? 'viaje' : 'viajes'}</span>
+                <span id="icon-country-${idx}" class="w-6 h-6 rounded-lg bg-white text-peach font-extrabold flex items-center justify-center shadow-xs text-sm">+</span>
+              </div>
+            </button>
+            <div id="cities-country-${idx}" class="hidden px-3.5 pb-3 pt-1.5 bg-white border-t border-orange-50 space-y-2">
+              <ul class="space-y-1">
+                ${cities.map(c => `<li class="text-xs font-semibold text-gray-600 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-skySoft"></span>${c}</li>`).join('')}
+              </ul>
+              ${tripsSubmenuHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleCountryCities = (idx) => {
+      const panel = document.getElementById(`cities-country-${idx}`);
+      const icon = document.getElementById(`icon-country-${idx}`);
+      if (!panel || !icon) return;
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !isHidden);
+      icon.textContent = isHidden ? '−' : '+';
+    };
+
+    window.closeTripDetailModal = () => {
+      const modal = document.getElementById('trip-detail-modal');
+      if (modal) modal.classList.add('hidden');
+    };
+
+    window.openTripDetailModal = (tripId) => {
+      const t = trips.find(x => x.id === tripId);
+      const modal = document.getElementById('trip-detail-modal');
+      const body = document.getElementById('trip-detail-body');
+      if (!t || !modal || !body) return;
+
+      const parts = (t.date || '').split('-').map(Number);
+      const tripDateObj = parts.length === 3 && parts[0] ? new Date(parts[0], parts[1] - 1, parts[2]) : null;
+      const formattedDate = tripDateObj
+        ? tripDateObj.toLocaleDateString('es-AR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })
+        : (t.date || 'Sin fecha');
+      const loliAge = tripDateObj ? calculateAge(getLoliBirthDateObj(), tripDateObj) : '';
+      const paxText = formatPassengersDisplay(t);
+
+      const photosHtml = t.photos && t.photos.length > 0
+        ? `
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
+              <i data-lucide="camera" class="w-4 h-4 text-peach"></i>
+              <span>Fotos del viaje (${t.photos.length})</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              ${t.photos.map((url, pIdx) => `
+                <button type="button" onclick="openLightbox('${t.id}', ${pIdx})" class="block aspect-square rounded-xl overflow-hidden border border-orange-100 bg-white group text-left">
+                  <img src="${url}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy">
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `
+        : `<p class="text-xs text-gray-400 italic">Este viaje no tiene fotos cargadas todavía.</p>`;
+
+      body.innerHTML = `
+        <div class="pr-8 space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-white text-gray-700">📅 ${formattedDate}</span>
+            ${loliAge ? `<span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-peachLight text-peach">👶🏻 ${loliAge}</span>` : ''}
+          </div>
+          <h3 class="font-cursive text-3xl text-peach pt-1">${t.originCity || t.originIata} ✈️ ${t.destCity || t.destIata}</h3>
+        </div>
+
+        <div class="flex items-center justify-between bg-white p-4 rounded-2xl border border-orange-100">
+          <div>
+            <div class="text-2xl font-extrabold text-gray-800">${t.originIata || '---'}</div>
+            <div class="text-xs font-bold text-gray-600">${t.originCity || ''}</div>
+            <div class="text-[11px] text-gray-400">${t.originCountry || ''}</div>
+          </div>
+          <div class="flex flex-col items-center px-2 text-center">
+            <span class="text-[11px] font-bold text-gray-500">${t.miles || 0} mi • ${t.actualDuration ? `Real: ${t.actualDuration}` : `~${t.hours || 0} hs`}</span>
+            ${t.connectionType && t.connectionType !== 'Directo' ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800 mt-0.5">${t.connectionType}</span>` : ''}
+            <div class="flex items-center gap-1 text-peach my-1">
+              <span class="w-8 border-t-2 border-dotted border-peach/70"></span>
+              <i data-lucide="plane" class="w-4 h-4"></i>
+              <span class="w-8 border-t-2 border-dotted border-peach/70"></span>
+            </div>
+            <span class="text-xs font-extrabold text-sky-700">${t.airline || ''}${t.flightNumber ? ` • ${t.flightNumber}` : ''}${t.aircraft ? ` (${t.aircraft})` : ''}</span>
+          </div>
+          <div class="text-right">
+            <div class="text-2xl font-extrabold text-gray-800">${t.destIata || '---'}</div>
+            <div class="text-xs font-bold text-gray-600">${t.destCity || ''}</div>
+            <div class="text-[11px] text-gray-400">${t.destCountry || ''}</div>
+          </div>
+        </div>
+
+        ${paxText ? `
+          <div class="text-xs font-bold text-indigo-800 bg-white px-3.5 py-2.5 rounded-xl border border-indigo-100 flex items-center gap-2">
+            <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i>
+            <span>Pasajeros: ${paxText}</span>
+          </div>
+        ` : ''}
+
+        ${t.liveLat && t.liveLng ? `
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-emerald-800 bg-white border border-emerald-200 px-3.5 py-2.5 rounded-xl">
+            <span>📍 En vivo: ${t.liveLabel || 'Ubicación marcada'}${t.liveTimestamp ? ` (${t.liveTimestamp})` : ''}</span>
+            <a href="https://maps.google.com/?q=${t.liveLat},${t.liveLng}" target="_blank" class="underline hover:text-emerald-950">Ver en Google Maps ↗</a>
+          </div>
+        ` : ''}
+
+        ${(() => {
+          const { manual, auto } = getCombinedTripMilestones(t);
+          if (!t.milestones && manual.length === 0 && auto.length === 0 && !t.cabinVibe) return '';
+          return `
+            <div class="p-3.5 rounded-xl bg-white border border-amber-200 text-xs text-amber-950 space-y-2">
+              <span class="font-extrabold block">⭐ Anécdotas e Hitos:</span>
+              <div class="flex flex-wrap gap-1">
+                ${t.cabinVibe ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 font-bold text-[11px]">${escapeHtmlText(t.cabinVibe)}</span>` : ''}
+                ${manual.map(tag => `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">${escapeHtmlText(tag)}</span>`).join('')}
+                ${auto.map(tag => `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-200 font-extrabold text-[11px]">⚡ Auto • ${escapeHtmlText(tag)}</span>`).join('')}
+              </div>
+              ${t.milestones ? `<div>${escapeHtmlText(t.milestones)}</div>` : ''}
+            </div>
+          `;
+        })()}
+
+        ${t.notes ? `
+          <div class="p-3.5 rounded-xl bg-white border border-orange-100 text-xs text-gray-700">
+            <span class="font-extrabold block mb-1">📝 Notas:</span>
+            ${t.notes}
+          </div>
+        ` : ''}
+
+        ${photosHtml}
+
+        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[#C7AC92]/50">
+          <button type="button" onclick="closeTripDetailModal(); shareTripOnWhatsApp('${t.id}')"
+            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition flex items-center gap-1.5">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+            <span>WhatsApp</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeTripDetailModal(); editTrip('${t.id}')"
+              class="px-3.5 py-2 rounded-xl bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold transition flex items-center gap-1.5">
+              <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+              <span>Editar</span>
+            </button>
+            <button type="button" onclick="closeTripDetailModal()"
+              class="px-4 py-2 rounded-xl bg-peach hover:bg-orange-500 text-white text-xs font-bold transition">
+              Cerrar
+            </button>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.focusTripFromSidebar = (tripId) => {
+      const t = trips.find(x => x.id === tripId);
+      if (!t) return;
+      const yearSelect = document.getElementById('filter-year');
+      const tripYear = (t.date || '').split('-')[0];
+      if (yearSelect && yearSelect.value !== 'all' && tripYear && yearSelect.value !== tripYear) {
+        yearSelect.value = 'all';
+        renderTrips();
+      }
+      if (map) {
+        const pts = [];
+        if (t.originLat && t.originLng) pts.push([t.originLat, t.originLng]);
+        if (t.destLat && t.destLng) pts.push([t.destLat, t.destLng]);
+        if (t.liveLat && t.liveLng) pts.push([t.liveLat, t.liveLng]);
+        if (pts.length > 0) {
+          map.fitBounds(pts, { padding: [50, 50], maxZoom: 7 });
+          L.popup()
+            .setLatLng(pts[pts.length - 1])
+            .setContent(`<b>${t.originIata || ''} ✈️ ${t.destIata || ''}</b><br>${t.destCity || ''} (${t.date || ''})`)
+            .openOn(map);
+        }
+      }
+      const cardEl = document.getElementById(`trip-card-${tripId}`);
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        cardEl.classList.add('ring-4', 'ring-peach/70');
+        setTimeout(() => cardEl.classList.remove('ring-4', 'ring-peach/70'), 1800);
+      }
+      openTripDetailModal(tripId);
+    };
+
+    function getBearingDeg(p1, p2) {
+      const toRad = d => d * Math.PI / 180;
+      const toDeg = r => r * 180 / Math.PI;
+      const lat1 = toRad(p1[0]), lat2 = toRad(p2[0]);
+      const dLon = toRad(p2[1] - p1[1]);
+      const y = Math.sin(dLon) * Math.cos(lat2);
+      const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function renderMapRoutes() {
+      if (!map) return;
+      mapLayers.forEach(layer => map.removeLayer(layer));
+      mapLayers = [];
+      const bounds = [];
+
+      trips.forEach(t => {
+        if (t.originLat && t.originLng && t.destLat && t.destLng) {
+          const p1 = [t.originLat, t.originLng];
+          const p2 = [t.destLat, t.destLng];
+          bounds.push(p1, p2);
+
+          const isDomestic = t.originCountry && t.destCountry &&
+            t.originCountry.trim().toLowerCase() === t.destCountry.trim().toLowerCase();
+          const routeColor = isDomestic ? '#0284C7' : '#FF8A65';
+
+          const curvePoints = getCurvedPoints(p1, p2);
+          const flightBadge = t.flightNumber ? ` ${t.flightNumber}` : '';
+          const durationBadge = t.actualDuration ? ` • Real: ${t.actualDuration}` : '';
+          const connBadge = t.connectionType && t.connectionType !== 'Directo' ? ` • ${t.connectionType}` : '';
+          const polyline = L.polyline(curvePoints, {
+            color: routeColor,
+            weight: 3,
+            opacity: 0.9,
+            dashArray: '7, 9'
+          }).addTo(map);
+          polyline.bindPopup(`<b>${t.originIata} ✈️ ${t.destIata}</b> (${isDomestic ? 'Doméstico' : 'Internacional'}${connBadge})<br>${t.airline}${flightBadge}${durationBadge} (${t.date})`);
+          mapLayers.push(polyline);
+
+          const midPt = curvePoints[Math.floor(curvePoints.length / 2)] || [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+          const bearing = getBearingDeg(p1, p2) - 45;
+          const planeIcon = L.divIcon({
+            className: 'plane-route-marker',
+            html: `<div style="transform: rotate(${bearing}deg); font-size: 16px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25));">✈️</div>`,
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
+          });
+          mapLayers.push(L.marker(midPt, { icon: planeIcon }).addTo(map).bindPopup(`<b>${t.originIata} ✈️ ${t.destIata}</b><br>${t.airline}${flightBadge} • ~${t.hours || 0} hs`));
+
+          [
+            { coords: p1, label: `${t.originCity} (${t.originIata})` },
+            { coords: p2, label: `${t.destCity} (${t.destIata})` }
+          ].forEach(pt => {
+            mapLayers.push(L.circleMarker(pt.coords, {
+              radius: 5, fillColor: '#4FC3F7', color: '#FFFFFF', weight: 2, fillOpacity: 1
+            }).addTo(map).bindPopup(`<b>${pt.label}</b>`));
+          });
+        }
+
+        if (t.liveLat && t.liveLng) {
+          const livePt = [t.liveLat, t.liveLng];
+          bounds.push(livePt);
+          mapLayers.push(L.circleMarker(livePt, {
+            radius: 7, fillColor: '#10B981', color: '#FFFFFF', weight: 2.5, fillOpacity: 1
+          }).addTo(map).bindPopup(`<b>📍 En vivo: ${t.liveLabel || t.destCity}</b><br><span style="font-size:11px;color:#666;">${t.liveTimestamp || t.date}</span>`));
+        }
+      });
+
+      if (bounds.length > 0) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 6 });
+    }
+
+    function getCurvedPoints(p1, p2) {
+      const latlngs = [];
+      const offsetX = p2[1] - p1[1];
+      const offsetY = p2[0] - p1[0];
+      const r = Math.sqrt(Math.pow(offsetX, 2) + Math.pow(offsetY, 2));
+      const theta = Math.atan2(offsetY, offsetX);
+      const thetaOffset = 0.22;
+      const r2 = (r / 2) / Math.cos(thetaOffset);
+      const theta2 = theta + thetaOffset;
+      const midpointX = (r2 * Math.cos(theta2)) + p1[1];
+      const midpointY = (r2 * Math.sin(theta2)) + p1[0];
+
+      for (let t = 0; t <= 1; t += 0.05) {
+        const lat = (1 - t) * (1 - t) * p1[0] + 2 * (1 - t) * t * midpointY + t * t * p2[0];
+        const lng = (1 - t) * (1 - t) * p1[1] + 2 * (1 - t) * t * midpointX + t * t * p2[1];
+        latlngs.push([lat, lng]);
+      }
+      return latlngs;
+    }
+
+    function updateYearFilter() {
+      const select = document.getElementById('filter-year');
+      const currentVal = select.value;
+      const years = [...new Set(trips.map(t => t.date.split('-')[0]))].sort((a, b) => b - a);
+      select.innerHTML = `<option value="all">Todos los años (${trips.length})</option>` + years.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (years.includes(currentVal)) select.value = currentVal;
+    }
+
+    window.clearTripSearch = () => {
+      const input = document.getElementById('filter-search');
+      if (input) {
+        input.value = '';
+        renderTrips();
+      }
+    };
+
+    window.syncPresetToInput = (selectId, inputId) => {
+      const sel = document.getElementById(selectId);
+      const inp = document.getElementById(inputId);
+      if (!sel || !inp) return;
+      if (sel.value && sel.value !== 'otra' && sel.value !== 'otro') inp.value = sel.value;
+      else if (sel.value === 'otra' || sel.value === 'otro') inp.focus();
+    };
+
+    function syncSelectWithValue(selectId, value) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const v = (value || '').trim();
+      const match = Array.from(sel.options).find(opt => opt.value && opt.value.toLowerCase() === v.toLowerCase());
+      if (match) sel.value = match.value;
+      else if (v) sel.value = sel.querySelector('option[value="otra"]') ? 'otra' : (sel.querySelector('option[value="otro"]') ? 'otro' : '');
+      else sel.value = '';
+    }
+
+    function computeAutomaticMilestones(candidateTrip, allTrips, editingId = null) {
+      const auto = [];
+      const otherTrips = allTrips.filter(t => t.id !== editingId);
+      const combined = [...otherTrips, candidateTrip].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      const loliTravels = combined.filter(t => t.paxLoli !== false);
+      if (candidateTrip.paxLoli !== false && loliTravels.length > 0 && loliTravels[0].date === candidateTrip.date) {
+        auto.push('✨ Primer vuelo de Loli');
+      }
+
+      const prevCountries = new Set();
+      const prevCities = new Set();
+      otherTrips.forEach(t => {
+        if ((t.date || '') <= (candidateTrip.date || '')) {
+          if (t.originCountry) prevCountries.add(t.originCountry.trim().toLowerCase());
+          if (t.destCountry) prevCountries.add(t.destCountry.trim().toLowerCase());
+          if (t.originCity) prevCities.add(t.originCity.trim().toLowerCase());
+          if (t.destCity) prevCities.add(t.destCity.trim().toLowerCase());
+        }
+      });
+
+      const destCountryNorm = (candidateTrip.destCountry || '').trim().toLowerCase();
+      const destCityNorm = (candidateTrip.destCity || '').trim().toLowerCase();
+      if (destCountryNorm && !prevCountries.has(destCountryNorm)) auto.push(`🌍 Nuevo país: ${candidateTrip.destCountry.trim()}`);
+      if (destCityNorm && !prevCities.has(destCityNorm)) auto.push(`🏙️ Nueva ciudad: ${candidateTrip.destCity.trim()}`);
+      if ((candidateTrip.miles || 0) >= 1500) auto.push(`🧭 Vuelo de larga distancia (${candidateTrip.miles} mi)`);
+
+      if (candidateTrip.date) {
+        const [y, m, d] = candidateTrip.date.split('-').map(Number);
+        const months = calculateAgeInMonths(getLoliBirthDateObj(), new Date(y, m - 1, d));
+        if (months > 0 && months % 6 === 0) {
+          auto.push(`🎂 Hito de edad: ${months === 12 ? '1 año' : months === 24 ? '2 años' : `${months} meses`}`);
+        }
+      }
+
+      if (candidateTrip.cabinVibe === 'Vuelo nocturno') auto.push('🌙 Vuelo nocturno');
+      return [...new Set(auto)];
+    }
+
+    function getCombinedTripMilestones(t) {
+      const manual = Array.isArray(t.milestoneTags) ? t.milestoneTags : [];
+      const auto = Array.isArray(t.autoMilestones) ? t.autoMilestones : computeAutomaticMilestones(t, trips, t.id || null);
+      return { manual, auto };
+    }
+
+    window.renderTrips = () => {
+      const container = document.getElementById('trips-container');
+      const filterYear = document.getElementById('filter-year').value;
+      const filterTag = document.getElementById('filter-tag')?.value || 'all';
+      let filtered = filterYear === 'all' ? trips : trips.filter(t => t.date.startsWith(filterYear));
+
+      if (filterTag !== 'all') {
+        filtered = filtered.filter(t => {
+          if (filterTag === 'Con Loli') return t.paxLoli !== false || !!(t.milestones && t.milestones.trim());
+          const { manual, auto } = getCombinedTripMilestones(t);
+          const allTags = [...manual, ...auto].join(' ').toLowerCase();
+          const text = (t.milestones || '').toLowerCase();
+          const vibe = (t.cabinVibe || '').toLowerCase();
+          const q = filterTag.toLowerCase();
+          return manual.includes(filterTag) || allTags.includes(q) || text.includes(q) || vibe.includes(q);
+        });
+      }
+
+      const searchInput = document.getElementById('filter-search');
+      const clearBtn = document.getElementById('clear-search-btn');
+      const rawSearch = (searchInput?.value || '').trim();
+      if (clearBtn) clearBtn.classList.toggle('hidden', rawSearch.length === 0);
+
+      if (rawSearch) {
+        const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const q = norm(rawSearch);
+        filtered = filtered.filter(t => {
+          const searchable = [t.originCity, t.destCity, t.originIata, t.destIata, t.airline, t.originCountry, t.destCountry, t.flightNumber, t.aircraft].map(norm).join(' ');
+          return searchable.includes(q);
+        });
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full card-soft p-12 text-center space-y-3">
+            <div class="text-4xl">🧸✈️</div>
+            <h3 class="font-extrabold text-lg text-gray-700">Todavía no hay vuelos registrados</h3>
+            <p class="text-sm text-gray-500">Tocá en "Nuevo Viaje" para cargar la primera aventura con Loli.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        const [y, m, d] = t.date.split('-').map(Number);
+        const tripDateObj = new Date(y, m - 1, d);
+        const loliAge = calculateAge(getLoliBirthDateObj(), tripDateObj);
+        const formattedDate = tripDateObj.toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' });
+        const paxText = formatPassengersDisplay(t);
+
+        return `
+          <article id="trip-card-${t.id}" class="card-soft p-5 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600">📅 ${formattedDate}</span>
+                  <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-peachLight text-peach">👶🏻 ${loliAge}</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="shareTripOnWhatsApp('${t.id}')" class="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition" title="Compartir este viaje por WhatsApp"><i data-lucide="share-2" class="w-4 h-4"></i></button>
+                  <button onclick="checkInLiveOnTrip('${t.id}')" class="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg transition" title="Marcar ubicación GPS en vivo"><i data-lucide="map-pin" class="w-4 h-4"></i></button>
+                  <button onclick="editTrip('${t.id}')" class="p-1.5 text-gray-400 hover:text-sky-600 rounded-lg hover:bg-sky-50" title="Editar"><i data-lucide="edit-2" class="w-4 h-4"></i></button>
+                  <button onclick="deleteTrip('${t.id}')" class="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50" title="Eliminar"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between bg-gradient-to-r from-orange-50/60 to-sky-50/60 p-3.5 rounded-2xl border border-orange-100/60 mb-3">
+                <div>
+                  <div class="text-2xl font-extrabold text-gray-800">${t.originIata}</div>
+                  <div class="text-xs font-bold text-gray-500">${t.originCity}</div>
+                </div>
+                <div class="flex flex-col items-center px-2">
+                  <span class="text-[11px] font-bold text-gray-400">${t.miles || 0} mi • ${t.actualDuration ? `Real: ${t.actualDuration}` : `~${t.hours || 0}h`}</span>
+                  ${t.connectionType && t.connectionType !== 'Directo' ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-amber-100 text-amber-800 mt-0.5">${t.connectionType}</span>` : ''}
+                  <div class="flex items-center gap-1 text-peach my-0.5">
+                    <span class="w-8 border-t-2 border-dotted border-peach/70"></span>
+                    <i data-lucide="plane" class="w-4 h-4"></i>
+                    <span class="w-8 border-t-2 border-dotted border-peach/70"></span>
+                  </div>
+                  <span class="text-[11px] font-extrabold text-sky-600">${t.airline}${t.flightNumber ? ` • ${t.flightNumber}` : ''} ${t.aircraft ? `(${t.aircraft})` : ''}</span>
+                </div>
+                <div class="text-right">
+                  <div class="text-2xl font-extrabold text-gray-800">${t.destIata}</div>
+                  <div class="text-xs font-bold text-gray-500">${t.destCity}</div>
+                </div>
+              </div>
+
+              ${paxText ? `
+                <div class="mb-2.5 text-xs font-bold text-indigo-600 bg-indigo-50/70 px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5">
+                  <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                  <span>Pasajeros: ${paxText}</span>
+                </div>
+              ` : ''}
+
+              ${t.liveLat && t.liveLng ? `
+                <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-emerald-700 bg-emerald-50/80 border border-emerald-200/70 px-3 py-2 rounded-xl">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span>En vivo: ${t.liveLabel || 'Ubicación marcada'}</span>
+                    ${t.liveTimestamp ? `<span class="text-[10px] font-semibold text-emerald-600/80">(${t.liveTimestamp})</span>` : ''}
+                  </div>
+                  <a href="https://maps.google.com/?q=${t.liveLat},${t.liveLng}" target="_blank" class="underline hover:text-emerald-900">Ver mapa ↗</a>
+                </div>
+              ` : ''}
+
+              ${(() => {
+                const { manual, auto } = getCombinedTripMilestones(t);
+                const hasAny = t.milestones || manual.length > 0 || auto.length > 0 || t.cabinVibe;
+                if (!hasAny) return '';
+                return `
+                  <div class="mb-2.5 p-3 rounded-xl bg-amber-50/80 border border-amber-100 text-xs text-amber-900 space-y-1.5">
+                    <span class="font-extrabold block">⭐ Anécdotas e Hitos:</span>
+                    <div class="flex flex-wrap gap-1">
+                      ${t.cabinVibe ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 font-bold text-[10px]">${escapeHtmlText(t.cabinVibe)}</span>` : ''}
+                      ${manual.map(tag => `<span class="px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950 font-bold text-[10px]">${escapeHtmlText(tag)}</span>`).join('')}
+                      ${auto.map(tag => `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-200 font-extrabold text-[10px]">⚡ Auto • ${escapeHtmlText(tag)}</span>`).join('')}
+                    </div>
+                    ${t.milestones ? `<div class="pt-0.5">${escapeHtmlText(t.milestones)}</div>` : ''}
+                  </div>
+                `;
+              })()}
+
+              ${t.notes ? `
+                <p class="text-xs text-gray-600 bg-gray-50 p-3 rounded-xl">
+                  <span class="font-bold text-gray-700">📝 Notas:</span> ${t.notes}
+                </p>
+              ` : ''}
+            </div>
+
+            ${t.photos && t.photos.length > 0 ? `
+              <div class="grid grid-cols-3 gap-2 pt-2">
+                ${t.photos.map((url, pIdx) => `
+                  <button type="button" onclick="openLightbox('${t.id}', ${pIdx})" class="block aspect-square rounded-xl overflow-hidden border border-gray-100 group text-left">
+                    <img src="${url}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy">
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    };
+
+    function revokePendingPhotoPreviews() {
+      pendingPhotoItems.forEach(item => {
+        if (item.previewUrl) try { URL.revokeObjectURL(item.previewUrl); } catch (_) {}
+      });
+      pendingPhotoItems = [];
+    }
+
+    const MAX_PHOTO_PAYLOAD_KB = 1000;
+
+    function updatePhotoSizeMeter() {
+      const box = document.getElementById('photo-size-meter');
+      const label = document.getElementById('photo-size-label');
+      const status = document.getElementById('photo-size-status');
+      const bar = document.getElementById('photo-size-bar');
+      if (!box || !label || !status || !bar) return;
+
+      const existingBytes = currentEditingPhotos.reduce((acc, url) => acc + String(url || '').length, 0);
+      const pendingBytes = pendingPhotoItems.reduce((acc, item) => acc + (item.compressedBytes || 0), 0);
+      const totalKB = Math.round((existingBytes + pendingBytes) / 1024);
+      const pct = Math.min(100, (totalKB / MAX_PHOTO_PAYLOAD_KB) * 100);
+
+      box.className = "mt-2.5 p-3 rounded-xl border transition-colors";
+      bar.className = "h-full rounded-full transition-all duration-300";
+
+      if (totalKB >= 900) {
+        box.classList.add('border-red-300', 'bg-red-50');
+        bar.classList.add('bg-red-500');
+        label.className = "text-red-700";
+        status.className = "text-red-700";
+        label.textContent = `🔴 Peso estimado: ${totalKB.toLocaleString('es-AR')} KB / 1.000 KB`;
+        status.textContent = totalKB > MAX_PHOTO_PAYLOAD_KB ? '¡Excede 1.000 KB!' : 'Al límite';
+      } else if (totalKB >= 650) {
+        box.classList.add('border-amber-300', 'bg-amber-50');
+        bar.classList.add('bg-amber-400');
+        label.className = "text-amber-800";
+        status.className = "text-amber-800";
+        label.textContent = `🟡 Peso estimado: ${totalKB.toLocaleString('es-AR')} KB / 1.000 KB`;
+        status.textContent = 'Moderado';
+      } else {
+        box.classList.add('border-emerald-200', 'bg-emerald-50/70');
+        bar.classList.add('bg-emerald-500');
+        label.className = "text-emerald-800";
+        status.className = "text-emerald-700";
+        label.textContent = `🟢 Peso estimado: ${totalKB.toLocaleString('es-AR')} KB / 1.000 KB`;
+        status.textContent = totalKB === 0 ? 'Sin fotos' : 'Óptimo';
+      }
+      bar.style.width = `${pct.toFixed(1)}%`;
+    }
+
+    function updateClearAllPhotosButton() {
+      const btn = document.getElementById('clear-all-photos-btn');
+      if (!btn) return;
+      btn.classList.toggle('hidden', !(pendingPhotoItems.length > 0 || currentEditingPhotos.length > 0));
+    }
+
+    function renderNewPhotosPreview() {
+      const container = document.getElementById('new-photos-preview');
+      if (!container) return;
+      if (pendingPhotoItems.length === 0) {
+        container.innerHTML = '';
+        updateClearAllPhotosButton();
+        return;
+      }
+      container.innerHTML = pendingPhotoItems.map(item => `
+        <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-orange-200 bg-orange-50/40 group shadow-xs">
+          <img src="${item.previewUrl}" alt="${item.file.name}" class="w-full h-full object-cover">
+          <button type="button" onclick="removePendingPhoto('${item.id}')" title="Quitar foto cargada" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500/90 hover:bg-red-600 text-white text-xs font-extrabold flex items-center justify-center shadow-sm transition">✕</button>
+          <span class="block text-[9px] font-bold text-white bg-black/55 px-1 truncate absolute bottom-0 inset-x-0">${item.file.name}</span>
+        </div>
+      `).join('');
+      updateClearAllPhotosButton();
+    }
+
+    function renderExistingPhotosPreview() {
+      const container = document.getElementById('existing-photos-preview');
+      if (!container) return;
+      if (currentEditingPhotos.length === 0) {
+        container.innerHTML = '';
+        updateClearAllPhotosButton();
+        return;
+      }
+      container.innerHTML = currentEditingPhotos.map((url, idx) => `
+        <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-gray-200 bg-gray-50 group shadow-xs">
+          <img src="${url}" class="w-full h-full object-cover">
+          <button type="button" onclick="removeExistingPhoto(${idx})" title="Borrar foto" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-500/90 hover:bg-red-600 text-white text-xs font-extrabold flex items-center justify-center shadow-sm transition">✕</button>
+        </div>
+      `).join('');
+      updateClearAllPhotosButton();
+    }
+
+    window.handleNewPhotosSelected = async (event) => {
+      const files = Array.from(event.target.files || []);
+      event.target.value = '';
+      for (const file of files) {
+        const id = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        let compressedDataUrl = null;
+        try { compressedDataUrl = await compressImageToBase64(file, 900, 0.68); } catch (_) {}
+        pendingPhotoItems.push({
+          id, file,
+          previewUrl: URL.createObjectURL(file),
+          compressedDataUrl,
+          compressedBytes: compressedDataUrl ? compressedDataUrl.length : file.size
+        });
+      }
+      renderNewPhotosPreview();
+      updatePhotoSizeMeter();
+    };
+
+    window.removePendingPhoto = (id) => {
+      const target = pendingPhotoItems.find(item => item.id === id);
+      if (target?.previewUrl) try { URL.revokeObjectURL(target.previewUrl); } catch (_) {}
+      pendingPhotoItems = pendingPhotoItems.filter(item => item.id !== id);
+      renderNewPhotosPreview();
+      updatePhotoSizeMeter();
+    };
+
+    window.removeExistingPhoto = (index) => {
+      currentEditingPhotos.splice(index, 1);
+      renderExistingPhotosPreview();
+      updatePhotoSizeMeter();
+    };
+
+    window.clearAllSelectedPhotos = () => {
+      revokePendingPhotoPreviews();
+      currentEditingPhotos = [];
+      const inputEl = document.getElementById('trip-photos');
+      if (inputEl) inputEl.value = '';
+      renderNewPhotosPreview();
+      renderExistingPhotosPreview();
+      updatePhotoSizeMeter();
+    };
+
+    window.openNewTripModal = () => {
+      document.getElementById('trip-form').reset();
+      selectedMilestoneTags = [];
+      syncMilestoneChipsUI();
+      document.getElementById('trip-actual-duration').value = '';
+      document.getElementById('trip-connection-type').value = 'Directo';
+      document.getElementById('trip-cabin-vibe').value = '';
+      syncSelectWithValue('trip-airline-preset', '');
+      syncSelectWithValue('trip-aircraft-preset', '');
+      document.getElementById('trip-id').value = '';
+      document.getElementById('modal-title').textContent = 'Registrar nuevo vuelo';
+      document.getElementById('preview-loli-age').textContent = 'Seleccioná una fecha';
+      document.getElementById('pax-loli').checked = true;
+      document.getElementById('pax-mama').checked = true;
+      document.getElementById('pax-papa').checked = true;
+      document.getElementById('pax-others').checked = false;
+      document.getElementById('pax-others-names').value = '';
+      document.getElementById('pax-others-wrapper').classList.add('hidden');
+      document.getElementById('custom-coords-box').classList.add('hidden');
+      revokePendingPhotoPreviews();
+      document.getElementById('new-photos-preview').innerHTML = '';
+      document.getElementById('existing-photos-preview').innerHTML = '';
+      clearLiveLocationInModal();
+      currentEditingPhotos = [];
+      updateClearAllPhotosButton();
+      updatePhotoSizeMeter();
+      document.getElementById('trip-modal').classList.remove('hidden');
+    };
+
+    window.closeTripModal = () => document.getElementById('trip-modal').classList.add('hidden');
+
+    window.editTrip = (id) => {
+      const t = trips.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('trip-id').value = t.id;
+      document.getElementById('modal-title').textContent = 'Editar vuelo';
+      document.getElementById('trip-date').value = t.date;
+      updatePreviewAge();
+      document.getElementById('origin-iata').value = t.originIata;
+      document.getElementById('origin-city').value = t.originCity;
+      document.getElementById('origin-country').value = t.originCountry;
+      document.getElementById('dest-iata').value = t.destIata;
+      document.getElementById('dest-city').value = t.destCity;
+      document.getElementById('dest-country').value = t.destCountry;
+
+      if (t.liveLat && t.liveLng) {
+        document.getElementById('live-lat').value = t.liveLat;
+        document.getElementById('live-lng').value = t.liveLng;
+        document.getElementById('live-timestamp').value = t.liveTimestamp || '';
+        document.getElementById('live-label').value = t.liveLabel || '';
+        document.getElementById('live-geo-status').innerHTML = `<span class="text-emerald-700">✅ Ubicación guardada (${t.liveLat}, ${t.liveLng})</span>`;
+        document.getElementById('live-geo-label-box').classList.remove('hidden');
+      } else {
+        clearLiveLocationInModal();
+      }
+
+      document.getElementById('trip-airline').value = t.airline;
+      document.getElementById('trip-flight-number').value = t.flightNumber || '';
+      document.getElementById('trip-aircraft').value = t.aircraft || '';
+      document.getElementById('trip-actual-duration').value = t.actualDuration || '';
+      document.getElementById('trip-connection-type').value = t.connectionType || 'Directo';
+      document.getElementById('trip-cabin-vibe').value = t.cabinVibe || '';
+      syncSelectWithValue('trip-airline-preset', t.airline || '');
+      syncSelectWithValue('trip-aircraft-preset', t.aircraft || '');
+      selectedMilestoneTags = Array.isArray(t.milestoneTags) ? [...t.milestoneTags] : [];
+      syncMilestoneChipsUI();
+
+      const hasLegacy = t.paxLoli === undefined && t.paxMama === undefined && t.paxPapa === undefined;
+      document.getElementById('pax-loli').checked = hasLegacy ? true : !!t.paxLoli;
+      document.getElementById('pax-mama').checked = hasLegacy ? true : !!t.paxMama;
+      document.getElementById('pax-papa').checked = hasLegacy ? true : !!t.paxPapa;
+      const othersChecked = hasLegacy ? !!(t.accompanied || t.companions) : !!t.paxOthers;
+      document.getElementById('pax-others').checked = othersChecked;
+      document.getElementById('pax-others-names').value = t.paxOthersNames || t.companions || '';
+      toggleOthersPaxInput();
+
+      document.getElementById('trip-milestones').value = t.milestones || '';
+      document.getElementById('trip-notes').value = t.notes || '';
+
+      revokePendingPhotoPreviews();
+      renderNewPhotosPreview();
+      currentEditingPhotos = [...(t.photos || [])];
+      renderExistingPhotosPreview();
+      updatePhotoSizeMeter();
+
+      document.getElementById('trip-modal').classList.remove('hidden');
+    };
+
+    window.deleteTrip = async (id) => {
+      if (confirm("¿Seguro que querés borrar este vuelo de la bitácora?")) {
+        await deleteDoc(doc(db, "trips", id));
+      }
+    };
+
+    document.getElementById('trip-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('save-trip-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Guardando aventura...</span>';
+
+      try {
+        const tripId = document.getElementById('trip-id').value;
+        const oIata = document.getElementById('origin-iata').value.toUpperCase().trim();
+        const dIata = document.getElementById('dest-iata').value.toUpperCase().trim();
+        const oLat = AIRPORTS[oIata]?.lat || parseFloat(document.getElementById('custom-origin-lat').value) || null;
+        const oLng = AIRPORTS[oIata]?.lng || parseFloat(document.getElementById('custom-origin-lng').value) || null;
+        const dLat = AIRPORTS[dIata]?.lat || parseFloat(document.getElementById('custom-dest-lat').value) || null;
+        const dLng = AIRPORTS[dIata]?.lng || parseFloat(document.getElementById('custom-dest-lng').value) || null;
+
+        const miles = calculateDistanceMiles(oLat, oLng, dLat, dLng);
+        const hours = estimateFlightHours(miles);
+        const liveLatVal = parseFloat(document.getElementById('live-lat').value) || null;
+        const liveLngVal = parseFloat(document.getElementById('live-lng').value) || null;
+
+        const uploadedUrls = [...currentEditingPhotos];
+        for (let i = 0; i < pendingPhotoItems.length; i++) {
+          const item = pendingPhotoItems[i];
+          btn.innerHTML = `<span>Comprimiendo foto ${i + 1} de ${pendingPhotoItems.length}...</span>`;
+          const base64Photo = item.compressedDataUrl || await compressImageToBase64(item.file, 900, 0.68);
+          uploadedUrls.push(base64Photo);
+        }
+        revokePendingPhotoPreviews();
+
+        if (JSON.stringify(uploadedUrls).length > 920000) {
+          throw new Error("Las fotos superan el límite de 1 MB por viaje en Firestore. Probá con menos fotos o de a una.");
+        }
+
+        btn.innerHTML = '<span>Guardando en Firestore...</span>';
+
+        const paxLoli = document.getElementById('pax-loli').checked;
+        const paxMama = document.getElementById('pax-mama').checked;
+        const paxPapa = document.getElementById('pax-papa').checked;
+        const paxOthers = document.getElementById('pax-others').checked;
+        const paxOthersNames = document.getElementById('pax-others-names').value.trim();
+        const cabinVibeVal = document.getElementById('trip-cabin-vibe')?.value || '';
+
+        const baseTripData = {
+          date: document.getElementById('trip-date').value,
+          originIata: oIata,
+          originCity: document.getElementById('origin-city').value.trim(),
+          originCountry: document.getElementById('origin-country').value.trim(),
+          originLat: oLat,
+          originLng: oLng,
+          destIata: dIata,
+          destCity: document.getElementById('dest-city').value.trim(),
+          destCountry: document.getElementById('dest-country').value.trim(),
+          destLat: dLat,
+          destLng: dLng,
+          liveLat: liveLatVal,
+          liveLng: liveLngVal,
+          liveLabel: liveLatVal ? (document.getElementById('live-label').value.trim() || "En vivo") : null,
+          liveTimestamp: liveLatVal ? document.getElementById('live-timestamp').value : null,
+          airline: document.getElementById('trip-airline').value.trim(),
+          flightNumber: document.getElementById('trip-flight-number').value.toUpperCase().trim(),
+          aircraft: document.getElementById('trip-aircraft').value.trim(),
+          actualDuration: document.getElementById('trip-actual-duration').value.trim(),
+          connectionType: document.getElementById('trip-connection-type').value || 'Directo',
+          cabinVibe: cabinVibeVal,
+          milestoneTags: [...selectedMilestoneTags],
+          paxLoli,
+          paxMama,
+          paxPapa,
+          paxOthers,
+          paxOthersNames: paxOthers ? paxOthersNames : "",
+          milestones: document.getElementById('trip-milestones').value.trim(),
+          notes: document.getElementById('trip-notes').value.trim(),
+          miles,
+          hours,
+          photos: uploadedUrls,
+          updatedAt: new Date().toISOString()
+        };
+
+        const autoMilestones = computeAutomaticMilestones({ ...baseTripData, id: tripId || null }, trips, tripId || null);
+        const tripData = { ...baseTripData, autoMilestones };
+
+        if (tripId) {
+          await updateDoc(doc(db, "trips", tripId), tripData);
+        } else {
+          await addDoc(collection(db, "trips"), tripData);
+          confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+        }
+
+        closeTripModal();
+      } catch (err) {
+        console.error("Error completo al guardar:", err);
+        alert("Error al guardar: " + (err?.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i><span>Guardar Viaje</span>';
+        lucide.createIcons();
+      }
+    });
+
+    window.openStoryMode = () => {
+      const container = document.getElementById('story-content');
+      const chronological = [...trips].sort((a, b) => a.date.localeCompare(b.date));
+      const birthObj = getLoliBirthDateObj();
+
+      if (chronological.length === 0) {
+        container.innerHTML = `<p class="text-center text-gray-500 py-10">Cargá algunos viajes primero para armar la historia de Loli.</p>`;
+      } else {
+        const totalMiles = chronological.reduce((sum, t) => sum + (t.miles || 0), 0);
+        const earthLaps = calculateWorldLaps(totalMiles);
+
+        container.innerHTML = `
+          <div class="card-soft p-8 bg-gradient-to-br from-peachLight to-skyLight text-center space-y-3">
+            <p class="text-sm font-bold text-gray-600">Desde que naciste el ${formatLongBirthDate(birthObj)}...</p>
+            <h3 class="text-2xl sm:text-3xl font-extrabold text-gray-800">
+              Ya diste <span class="text-peach">${earthLaps} vueltas</span> alrededor de la Tierra 🌍
+            </h3>
+            <p class="text-sm text-gray-600 max-w-xl mx-auto">
+              Mamá y papá guardaron cada despegue, cada siesta en las nubes y cada ciudad nueva que conocimos juntos.
+            </p>
+          </div>
+
+          <div class="space-y-8 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-peach before:via-skySoft before:to-mint">
+            ${chronological.map((t, idx) => {
+              const [y, m, d] = t.date.split('-').map(Number);
+              const age = calculateAge(birthObj, new Date(y, m - 1, d));
+              const paxText = formatPassengersDisplay(t);
+              return `
+                <div class="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                  <div class="flex items-center justify-center w-10 h-10 rounded-full border-4 border-white bg-peach text-white font-bold shadow shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 z-10">${idx + 1}</div>
+                  <div class="w-[calc(100%-3.5rem)] md:w-[calc(50%-2.5rem)] card-soft p-5 space-y-2">
+                    <span class="text-xs font-extrabold text-peach uppercase">Con ${age}</span>
+                    <h4 class="font-extrabold text-lg text-gray-800">Volamos de ${t.originCity} a ${t.destCity}</h4>
+                    <p class="text-xs text-gray-500">En un avión de ${t.airline}${t.flightNumber ? ` (${t.flightNumber})` : ''} (${t.miles} millas)</p>
+                    ${paxText ? `<p class="text-xs font-bold text-indigo-600">Pasajeros: ${paxText}</p>` : ''}
+                    ${t.milestones ? `<p class="text-sm text-gray-700 italic bg-amber-50 p-3 rounded-xl">"${t.milestones}"</p>` : ''}
+                    ${t.photos && t.photos[0] ? `<img src="${t.photos[0]}" class="w-full h-48 object-cover rounded-xl mt-2">` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+      document.getElementById('story-modal').classList.remove('hidden');
+    };
+
+    window.closeStoryMode = () => document.getElementById('story-modal').classList.add('hidden');
+
+    let selectedMilestoneTags = [];
+    let lightboxPhotos = [];
+    let lightboxIndex = 0;
+    let lightboxTripTitle = '';
+    let passportMobileTab = 'cover';
+    let passportBookOpen = false;
+    let passportIsOpeningAnim = false;
+    let passportActiveSection = 'all';
+
+    function syncMilestoneChipsUI() {
+      document.querySelectorAll('.milestone-chip').forEach(btn => {
+        const tag = btn.getAttribute('data-chip');
+        const active = selectedMilestoneTags.includes(tag);
+        btn.classList.toggle('bg-peach', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-peach', active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-gray-600', !active);
+      });
+    }
+
+    window.toggleMilestoneChip = (tag) => {
+      const idx = selectedMilestoneTags.indexOf(tag);
+      if (idx >= 0) selectedMilestoneTags.splice(idx, 1);
+      else selectedMilestoneTags.push(tag);
+      syncMilestoneChipsUI();
+
+      const ta = document.getElementById('trip-milestones');
+      if (ta && !ta.value.toLowerCase().includes(tag.toLowerCase()) && selectedMilestoneTags.includes(tag)) {
+        ta.value = ta.value.trim() ? `${ta.value.trim()} • ${tag}` : tag;
+      }
+    };
+
+    window.openLightbox = (tripId, idx = 0) => {
+      const t = trips.find(x => x.id === tripId);
+      if (!t || !t.photos || t.photos.length === 0) return;
+      lightboxPhotos = t.photos;
+      lightboxIndex = Math.max(0, Math.min(idx, lightboxPhotos.length - 1));
+      lightboxTripTitle = `${t.originCity} ✈️ ${t.destCity} (${t.date})`;
+      renderLightbox();
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    function renderLightbox() {
+      const img = document.getElementById('lightbox-img');
+      const cap = document.getElementById('lightbox-caption');
+      if (!img || !cap || lightboxPhotos.length === 0) return;
+      img.src = lightboxPhotos[lightboxIndex];
+      cap.textContent = `${lightboxTripTitle} — Foto ${lightboxIndex + 1} de ${lightboxPhotos.length}`;
+      const multi = lightboxPhotos.length > 1;
+      document.getElementById('lightbox-prev').classList.toggle('hidden', !multi);
+      document.getElementById('lightbox-next').classList.toggle('hidden', !multi);
+    }
+
+    window.prevLightboxPhoto = () => {
+      if (lightboxPhotos.length <= 1) return;
+      lightboxIndex = (lightboxIndex - 1 + lightboxPhotos.length) % lightboxPhotos.length;
+      renderLightbox();
+    };
+
+    window.nextLightboxPhoto = () => {
+      if (lightboxPhotos.length <= 1) return;
+      lightboxIndex = (lightboxIndex + 1) % lightboxPhotos.length;
+      renderLightbox();
+    };
+
+    window.closeLightbox = () => document.getElementById('lightbox-modal').classList.add('hidden');
+
+    window.openPassportModal = () => {
+      passportMobileTab = 'cover';
+      passportIsOpeningAnim = false;
+      passportEditingHolder = false;
+      renderPassportContent();
+      document.getElementById('passport-modal').classList.remove('hidden');
+      setPassportPage('cover');
+      lucide.createIcons();
+    };
+
+    window.closePassportModal = () => {
+      passportIsOpeningAnim = false;
+      passportEditingHolder = false;
+      document.getElementById('passport-modal').classList.add('hidden');
+    };
+
+    window.setPassportPage = (tab) => {
+      passportMobileTab = tab;
+      const leftEl = document.getElementById('passport-left-page');
+      const rightEl = document.getElementById('passport-right-page');
+      const btnLeft = document.getElementById('passport-tab-left');
+      const btnRight = document.getElementById('passport-tab-right');
+      if (!leftEl || !rightEl) return;
+
+      const showLeft = tab === 'cover';
+      leftEl.classList.toggle('hidden', !showLeft);
+      leftEl.classList.toggle('md:block', true);
+      rightEl.classList.toggle('hidden', showLeft);
+      rightEl.classList.toggle('md:block', true);
+
+      if (btnLeft && btnRight) {
+        btnLeft.className = showLeft
+          ? 'flex-1 py-2 px-3 rounded-xl bg-amber-600 text-white text-xs font-extrabold transition'
+          : 'flex-1 py-2 px-3 rounded-xl bg-white text-gray-600 border border-amber-200 text-xs font-bold transition';
+        btnRight.className = !showLeft
+          ? 'flex-1 py-2 px-3 rounded-xl bg-amber-600 text-white text-xs font-extrabold transition'
+          : 'flex-1 py-2 px-3 rounded-xl bg-white text-gray-600 border border-amber-200 text-xs font-bold transition';
+      }
+    };
+
+    window.togglePassportBook = (forceOpen = null) => {
+      const targetOpen = typeof forceOpen === "boolean" ? forceOpen : !passportBookOpen;
+      if (targetOpen === passportBookOpen && !passportIsOpeningAnim) return;
+
+      if (targetOpen) {
+        passportIsOpeningAnim = true;
+        renderPassportContent();
+        setTimeout(() => {
+          passportBookOpen = true;
+          passportIsOpeningAnim = false;
+          renderPassportContent();
+          setPassportPage(passportMobileTab);
+        }, 420);
+      } else {
+        passportBookOpen = false;
+        passportEditingHolder = false;
+        passportIsOpeningAnim = false;
+        renderPassportContent();
+      }
+    };
+
+    window.jumpPassportSection = (section) => {
+      passportActiveSection = section;
+      if (!passportBookOpen) {
+        passportBookOpen = true;
+        passportIsOpeningAnim = false;
+      }
+      if (section === "holder") passportMobileTab = "cover";
+      else if (section === "stamps") passportMobileTab = "flights";
+      renderPassportContent();
+      setPassportPage(passportMobileTab);
+    };
+
+    window.toggleEditPassportHolder = (editing) => {
+      passportEditingHolder = !!editing;
+      renderPassportContent();
+      setPassportPage(passportMobileTab);
+    };
+
+    window.savePassportHolderForm = (event) => {
+      event.preventDefault();
+      passportHolder = {
+        firstName: (document.getElementById("holder-first-name")?.value || "").trim() || DEFAULT_HOLDER.firstName,
+        lastName: (document.getElementById("holder-last-name")?.value || "").trim(),
+        birthDate: document.getElementById("holder-birth-date")?.value || DEFAULT_HOLDER.birthDate,
+        nationality: (document.getElementById("holder-nationality")?.value || "").trim() || DEFAULT_HOLDER.nationality,
+        passportNumber: (document.getElementById("holder-passport-number")?.value || "").trim() || DEFAULT_HOLDER.passportNumber,
+        issueCity: (document.getElementById("holder-issue-city")?.value || "").trim() || DEFAULT_HOLDER.issueCity,
+        expiryDate: document.getElementById("holder-expiry-date")?.value || DEFAULT_HOLDER.expiryDate,
+        motto: (document.getElementById("holder-motto")?.value || "").trim() || DEFAULT_HOLDER.motto
+      };
+      savePassportHolder(passportHolder);
+      passportEditingHolder = false;
+      updateDashboard();
+      renderPassportContent();
+      setPassportPage(passportMobileTab);
+    };
+
+    window.editCountryStampNote = (country) => {
+      const currentNote = passportCountryNotes[country] || "";
+      const nextNote = prompt(`Nota para el sello de ${country}:`, currentNote);
+      if (nextNote === null) return;
+      const clean = nextNote.trim();
+      if (clean) passportCountryNotes[country] = clean;
+      else delete passportCountryNotes[country];
+      saveCountryNotes(passportCountryNotes);
+      renderPassportContent();
+      setPassportPage(passportMobileTab);
+    };
+
+    function getCountryStampSummaries() {
+      const chron = [...trips].sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      const mapByCountry = new Map();
+      chron.forEach(t => {
+        [
+          { country: (t.originCountry || "").trim(), city: (t.originCity || "").trim() },
+          { country: (t.destCountry || "").trim(), city: (t.destCity || "").trim() }
+        ].forEach(({ country, city }) => {
+          if (!country) return;
+          const entry = mapByCountry.get(country) || { country, visits: 0, firstDate: t.date || "", firstCity: city || "", cities: new Set() };
+          entry.visits += 1;
+          if (!entry.firstDate || (t.date && t.date < entry.firstDate)) {
+            entry.firstDate = t.date;
+            if (city) entry.firstCity = city;
+          }
+          if (city) entry.cities.add(city);
+          mapByCountry.set(country, entry);
+        });
+      });
+      return [...mapByCountry.values()].sort((a, b) => a.country.localeCompare(b.country));
+    }
+
+    const COUNTRY_FLAGS = {
+      "argentina": "🇦🇷", "chile": "🇨🇱", "brasil": "🇧🇷", "uruguay": "🇺🇾", "paraguay": "🇵🇾",
+      "bolivia": "🇧🇴", "perú": "🇵🇪", "peru": "🇵🇪", "colombia": "🇨🇴", "ecuador": "🇪🇨",
+      "república dominicana": "🇩🇴", "aruba": "🇦🇼", "curazao": "🇨🇼",
+      "méxico": "🇲🇽", "mexico": "🇲🇽", "panamá": "🇵🇦", "panama": "🇲🇽", "estados unidos": "🇺🇸",
+      "canadá": "🇨🇦", "canada": "🇨🇦", "españa": "🇪🇸", "italia": "🇮🇹", "francia": "🇫🇷",
+      "reino unido": "🇬🇧", "países bajos": "🇳🇱", "alemania": "🇩🇪", "portugal": "🇵🇹"
+    };
+
+    function getCountryFlagEmoji(countryName) {
+      const key = String(countryName || "").trim().toLowerCase();
+      return COUNTRY_FLAGS[key] || "🌍";
+    }
+
+    function renderPassportContent() {
+      const container = document.getElementById('passport-content');
+      const toggleBtn = document.getElementById('passport-book-toggle-btn');
+      if (!container) return;
+
+      const birthObj = getLoliBirthDateObj();
+      const age = calculateAge(birthObj, new Date());
+      const totalMiles = trips.reduce((s, t) => s + (t.miles || 0), 0);
+      const totalHours = trips.reduce((s, t) => s + (t.hours || 0), 0);
+      const countries = new Set();
+      const cities = new Set();
+      trips.forEach(t => {
+        if (t.originCountry) countries.add(t.originCountry);
+        if (t.destCountry) countries.add(t.destCountry);
+        if (t.originCity) cities.add(t.originCity);
+        if (t.destCity) cities.add(t.destCity);
+      });
+
+      const chronTrips = [...trips].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      const latestTrip = [...trips].sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0] || null;
+      const firstTrip = chronTrips[0] || null;
+
+      if (toggleBtn) {
+        toggleBtn.innerHTML = passportBookOpen
+          ? `<i data-lucide="book-x" class="w-4 h-4"></i><span>Cerrar tapa</span>`
+          : `<i data-lucide="book-open" class="w-4 h-4"></i><span>Abrir librito</span>`;
+      }
+
+      const fullHolderName = [passportHolder.firstName, passportHolder.lastName].filter(Boolean).join(" ") || "Loli";
+
+      if (!passportBookOpen) {
+        const latestSummary = latestTrip ? `
+          <div class="mt-5 rounded-2xl bg-black/30 border border-amber-300/35 p-3.5 text-left space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-amber-300/90">
+              <span>Último registro cargado</span>
+              <span>${escapeHtmlText(latestTrip.date || '')}</span>
+            </div>
+            <div class="text-sm font-extrabold text-amber-50 flex items-center justify-between gap-2">
+              <span class="truncate">${escapeHtmlText(latestTrip.originIata || '')} ✈️ ${escapeHtmlText(latestTrip.destIata || '')} • ${escapeHtmlText(latestTrip.destCity || '')}</span>
+              <span class="text-xs font-mono text-amber-200/80 shrink-0">${escapeHtmlText(latestTrip.flightNumber || latestTrip.airline || '')}</span>
+            </div>
+          </div>
+        ` : '';
+
+        container.innerHTML = `
+          <div class="passport-stage py-2 space-y-4">
+            <div onclick="togglePassportBook(true)" role="button" tabindex="0" class="passport-cover-card ${passportIsOpeningAnim ? 'is-opening' : ''} text-center text-amber-100 cursor-pointer select-none">
+              <div class="text-[10px] font-extrabold uppercase tracking-[0.28em] text-amber-300/85">PASAPORTE BIOMÉTRICO • ${escapeHtmlText(passportHolder.nationality || 'ARGENTINA').toUpperCase()}</div>
+              <div class="my-5 mx-auto w-24 h-24 rounded-full border-2 border-amber-300/75 bg-amber-300/10 flex flex-col items-center justify-center">
+                <span class="text-3xl leading-none">🌍</span>
+                <span class="text-[10px] font-extrabold tracking-widest uppercase text-amber-200 mt-1">BITÁCORA</span>
+              </div>
+              <h4 class="font-cursive text-3xl text-amber-200 tracking-wide">${escapeHtmlText(fullHolderName)}</h4>
+              <p class="text-xs font-semibold text-amber-100/80 mt-0.5">${escapeHtmlText(passportHolder.motto || '')}</p>
+              ${latestSummary}
+              <div class="mt-4 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-300/20 border border-amber-300/50 text-amber-200 text-xs font-extrabold">
+                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                <span>Tocá la tapa para abrir librito</span>
+              </div>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      const stampSummaries = getCountryStampSummaries();
+      const rotAngles = ['-4deg', '3deg', '-2deg', '4deg'];
+      const stampsHtml = stampSummaries.length > 0
+        ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${stampSummaries.map((st, idx) => {
+              const note = passportCountryNotes[st.country] || "";
+              return `
+                <div style="--stamp-rot: ${rotAngles[idx % rotAngles.length]};" class="passport-stamp-badge rounded-xl border-2 border-amber-700/45 bg-amber-50/90 p-2.5 text-amber-950 shadow-2xs space-y-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-extrabold text-xs uppercase tracking-wide truncate flex items-center gap-1.5">
+                      <span class="text-base leading-none">${getCountryFlagEmoji(st.country)}</span>
+                      <span>${escapeHtmlText(st.country)}</span>
+                    </span>
+                    <span class="text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-200/80 text-amber-900 shrink-0">${st.visits} ${st.visits === 1 ? 'paso' : 'pasos'}</span>
+                  </div>
+                  <div class="text-[10px] font-bold text-amber-800/80">1er registro: ${escapeHtmlText(st.firstDate || '—')}</div>
+                  <div class="pt-0.5 flex items-center justify-between gap-1">
+                    <span class="text-[10px] italic text-amber-900/80 truncate">${note ? `“${escapeHtmlText(note)}”` : 'Sin nota extra'}</span>
+                    <button type="button" onclick="editCountryStampNote('${escapeHtmlText(st.country.replace(/'/g, "\\'"))}')" class="text-[10px] font-extrabold text-amber-800 hover:underline shrink-0">${note ? 'Editar' : '+ Nota'}</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>`
+        : `<p class="text-xs text-gray-500 italic">Todavía no hay sellos de países registrados.</p>`;
+
+      const holderViewHtml = `
+        <div class="rounded-2xl bg-white/95 border border-amber-200/80 p-4 shadow-2xs space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <button type="button" id="passport-holder-avatar-content" onclick="triggerLoliProfilePhotoUpload()" title="Cambiar foto del titular"
+                class="w-16 h-20 rounded-xl border-2 border-amber-300 bg-amber-50 flex flex-col items-center justify-center overflow-hidden shrink-0 hover:border-amber-500 transition shadow-2xs">
+              </button>
+              <div class="min-w-0 space-y-0.5">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800/70">Titular del pasaporte</div>
+                <div class="text-base font-extrabold text-gray-800 truncate">${escapeHtmlText(fullHolderName)}</div>
+                <div class="text-xs font-semibold text-gray-600 truncate">${escapeHtmlText(passportHolder.motto || '')}</div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <button type="button" onclick="triggerLoliProfilePhotoUpload()" class="text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-900 hover:bg-amber-200 transition">Cambiar foto</button>
+                  ${loliProfilePhotoDataUrl ? `<button type="button" onclick="resetLoliProfilePhoto()" class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition">Quitar</button>` : ''}
+                </div>
+              </div>
+            </div>
+            <button type="button" onclick="toggleEditPassportHolder(true)" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-extrabold transition flex items-center gap-1 shrink-0">
+              <i data-lucide="edit-2" class="w-3.5 h-3.5"></i>
+              <span>Editar</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-amber-100 text-xs">
+            <div class="bg-amber-50/70 rounded-xl px-3 py-2">
+              <span class="block text-[10px] font-extrabold uppercase text-amber-800/70">Nombre y Apellido</span>
+              <span class="font-bold text-gray-800">${escapeHtmlText(fullHolderName)}</span>
+            </div>
+            <div class="bg-amber-50/70 rounded-xl px-3 py-2">
+              <span class="block text-[10px] font-extrabold uppercase text-amber-800/70">Nacionalidad</span>
+              <span class="font-bold text-gray-800">${escapeHtmlText(passportHolder.nationality || 'Argentina')}</span>
+            </div>
+            <div class="bg-amber-50/70 rounded-xl px-3 py-2">
+              <span class="block text-[10px] font-extrabold uppercase text-amber-800/70">Fecha de Nacimiento</span>
+              <span class="font-bold text-gray-800">${escapeHtmlText(formatLongBirthDate(birthObj))} <span class="text-amber-700 font-extrabold">(${escapeHtmlText(age)})</span></span>
+            </div>
+            <div class="bg-amber-50/70 rounded-xl px-3 py-2">
+              <span class="block text-[10px] font-extrabold uppercase text-amber-800/70">N° de Pasaporte</span>
+              <span class="font-mono font-extrabold text-gray-800">${escapeHtmlText(passportHolder.passportNumber || 'LOLI-2025-AR')}</span>
+            </div>
+            <div class="bg-amber-50/70 rounded-xl px-3 py-2">
+              <span class="block text-[10px] font-extrabold uppercase text-amber-800/70">Lugar de Emisión</span>
+              <span class="font-bold text-gray-800">${escapeHtmlText(passportHolder.issueCity || 'Buenos Aires')}</span>
+            </div>
+            <div class="bg-amber-50/70 rounded-xl px-3 py-2">
+              <span class="block text-[10px] font-extrabold uppercase text-amber-800/70">Vencimiento</span>
+              <span class="font-bold text-gray-800">${escapeHtmlText(passportHolder.expiryDate || '2030-03-19')}</span>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-orange-50/80 border border-orange-200/70 px-3 py-2 text-[11px] font-bold text-gray-700 flex flex-wrap items-center justify-between gap-2">
+            <span>⏱️ Horas en el aire: <strong class="text-sky-700">${totalHours.toFixed(1)} hs</strong></span>
+            <span>🌍 Vueltas: <strong class="text-peach">${calculateWorldLaps(totalMiles)}</strong></span>
+            ${firstTrip ? `<span>🛫 1er vuelo: <strong class="text-gray-800">${escapeHtmlText(firstTrip.originIata || '')}→${escapeHtmlText(firstTrip.destIata || '')} (${escapeHtmlText(firstTrip.date || '')})</strong></span>` : ''}
+          </div>
+        </div>
+      `;
+
+      const holderEditHtml = `
+        <form onsubmit="savePassportHolderForm(event)" class="rounded-2xl bg-white border border-amber-300 p-4 shadow-2xs space-y-3 text-xs">
+          <div class="flex items-center justify-between border-b border-amber-100 pb-2">
+            <span class="font-extrabold text-amber-900 uppercase tracking-wider text-[11px]">Editar datos del titular</span>
+            <button type="button" onclick="toggleEditPassportHolder(false)" class="text-gray-400 hover:text-gray-600 font-bold">✕</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Nombre</label>
+              <input type="text" id="holder-first-name" required value="${escapeHtmlText(passportHolder.firstName || '')}" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 font-bold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Apellido</label>
+              <input type="text" id="holder-last-name" value="${escapeHtmlText(passportHolder.lastName || '')}" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 font-bold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Fecha de nacimiento</label>
+              <input type="date" id="holder-birth-date" required value="${escapeHtmlText(passportHolder.birthDate || DEFAULT_HOLDER.birthDate)}" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 font-bold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Nacionalidad</label>
+              <input type="text" id="holder-nationality" value="${escapeHtmlText(passportHolder.nationality || '')}" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 font-bold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">N° de pasaporte</label>
+              <input type="text" id="holder-passport-number" value="${escapeHtmlText(passportHolder.passportNumber || '')}" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 font-mono font-bold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Lugar de emisión</label>
+              <input type="text" id="holder-issue-city" value="${escapeHtmlText(passportHolder.issueCity || '')}" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 font-bold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Vencimiento</label>
+              <input type="date" id="holder-expiry-date" value="${escapeHtmlText(passportHolder.expiryDate || '')}" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 font-bold">
+            </div>
+            <div>
+              <label class="block text-[10px] font-extrabold uppercase text-gray-500 mb-1">Lema / subtítulo</label>
+              <input type="text" id="holder-motto" value="${escapeHtmlText(passportHolder.motto || '')}" class="w-full px-3 py-1.5 rounded-xl border border-gray-200 font-bold">
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-1">
+            <button type="button" onclick="toggleEditPassportHolder(false)" class="px-3 py-1.5 rounded-xl text-gray-500 hover:bg-gray-100 font-bold">Cancelar</button>
+            <button type="submit" class="px-4 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold">Guardar datos</button>
+          </div>
+        </form>
+      `;
+
+      container.innerHTML = `
+        <div class="flex md:hidden items-center gap-2">
+          <button type="button" id="passport-tab-left" onclick="setPassportPage('cover')" class="flex-1 py-2 px-3 rounded-xl bg-amber-600 text-white text-xs font-extrabold transition">
+            Pág. 1 • Datos de ${escapeHtmlText(passportHolder.firstName || 'Loli')}
+          </button>
+          <button type="button" id="passport-tab-right" onclick="setPassportPage('flights')" class="flex-1 py-2 px-3 rounded-xl bg-white text-gray-600 border border-amber-200 text-xs font-bold transition">
+            Pág. 2 • Sellos (${stampSummaries.length})
+          </button>
+        </div>
+
+        <div class="passport-booklet">
+          <div class="passport-spread grid grid-cols-1 md:grid-cols-2">
+            <div id="passport-left-page" class="passport-page p-5 sm:p-6 md:pr-8 space-y-4">
+              <div class="flex items-center justify-between border-b border-amber-900/15 pb-2.5">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-800/70">Página 01 • Datos del Titular</span>
+                  <h4 class="font-extrabold text-base text-gray-800">Pasaporte de ${escapeHtmlText(passportHolder.firstName || 'Loli')}</h4>
+                </div>
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">${escapeHtmlText(age)}</span>
+              </div>
+
+              ${passportEditingHolder ? holderEditHtml : holderViewHtml}
+
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2.5 rounded-xl bg-white/90 border border-amber-200/70"><div class="text-lg font-extrabold text-gray-800">${countries.size}</div><div class="text-[10px] font-bold text-gray-500">Países</div></div>
+                <div class="p-2.5 rounded-xl bg-white/90 border border-amber-200/70"><div class="text-lg font-extrabold text-gray-800">${trips.length}</div><div class="text-[10px] font-bold text-gray-500">Vuelos</div></div>
+                <div class="p-2.5 rounded-xl bg-white/90 border border-amber-200/70"><div class="text-lg font-extrabold text-gray-800">${totalMiles.toLocaleString('es-AR')}</div><div class="text-[10px] font-bold text-gray-500">Millas</div></div>
+              </div>
+            </div>
+            <div id="passport-right-page" class="passport-page hidden md:block p-5 sm:p-6 md:pl-8 border-t md:border-t-0 border-amber-900/15 space-y-4">
+              <div class="flex items-center justify-between border-b border-amber-900/15 pb-2.5">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-800/70">Página 02 • Sellos de Países</span>
+                  <h4 class="font-extrabold text-base text-gray-800">Sellos por País (${stampSummaries.length})</h4>
+                </div>
+                <span class="text-[11px] font-extrabold text-amber-800">${cities.size} ciudades</span>
+              </div>
+              <div id="passport-stamps-section" class="space-y-3 max-h-[470px] overflow-y-auto pr-1">${stampsHtml}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      renderLoliAvatars();
+      lucide.createIcons();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const lb = document.getElementById('lightbox-modal');
+      if (!lb || lb.classList.contains('hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') prevLightboxPhoto();
+      if (e.key === 'ArrowRight') nextLightboxPhoto();
+    });
+
+    window.goHomeFromTitle = (event) => {
+      if (event) event.preventDefault();
+      if (typeof switchMainTab === "function") {
+        switchMainTab("bitacora");
+      }
+      const searchInput = document.getElementById("filter-search");
+      const filterTag = document.getElementById("filter-tag");
+      const filterYear = document.getElementById("filter-year");
+      let needsRender = false;
+      if (searchInput && searchInput.value) {
+        searchInput.value = "";
+        needsRender = true;
+      }
+      if (filterTag && filterTag.value !== "all") {
+        filterTag.value = "all";
+        needsRender = true;
+      }
+      if (filterYear && filterYear.value !== "all") {
+        filterYear.value = "all";
+        needsRender = true;
+      }
+      if (needsRender && typeof renderTrips === "function") {
+        renderTrips();
+      }
+      if (map && trips.length > 0) {
+        renderMapRoutes();
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((err) => {
+          console.warn("SW no registrado:", err);
+        });
+      });
+    }
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
